@@ -1077,15 +1077,20 @@ export function provideAkariSearchDock(
     // While home, keep watching for a tag that scrolls into a usable area.
     if (!active.value && !leaving.value && anchors.size === 0) return;
 
+    // A usable landing area during the fly-home interrupts it immediately,
+    // including mid-flight: the copy is already heading for the bar, so the
+    // scroll has made the destination wrong rather than the target stale.
+    // Checking it after the `flightFrame` bail below meant a fast scroll back
+    // was dropped while the copy was in the air, and nothing ever asked again
+    // — the copy stayed home until the next scroll event.
+    if (leaving.value) {
+      if (flightFrame || currentAnchor()) schedule(true);
+      return;
+    }
+
     // The rAF loop measures currentElement every frame, so it already
     // follows a fast scroll. Let it finish instead of snapping the target.
     if (flightFrame) return;
-
-    if (leaving.value) {
-      // A usable landing area during the fly-home interrupts it immediately.
-      if (currentAnchor()) schedule(true);
-      return;
-    }
 
     // The copy is parked on its tag: the engine moves the box with the page,
     // so a scroll frame owes no measuring. Whether the tag left the band is

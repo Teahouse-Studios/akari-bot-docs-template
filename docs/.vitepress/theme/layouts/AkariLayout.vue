@@ -30,6 +30,7 @@ import {
 } from "../composables/usePattern";
 import { provideAkariConfig } from "../composables/useAkariConfig";
 import { useCompositedDrawer } from "../composables/useCompositedDrawer";
+import { useMediaQuery } from "../composables/useMediaQuery";
 import { usePageTransition } from "../composables/usePageTransition";
 import { useScrolledUnder } from "../composables/useScrolledUnder";
 import { provideAkariSettings } from "../composables/useSettings";
@@ -91,6 +92,15 @@ const themeScheme = computed(() => resolvedScheme.value ?? "auto");
 const themeElement = ref<HTMLElement | null>(null);
 const drawerElement = ref<(HTMLElement & { start: boolean }) | null>(null);
 useCompositedDrawer(drawerElement);
+// The mobile drawer renders the whole sidebar as well. On wide screens it is
+// a second, invisible copy of every row, and every route change re-renders
+// both copies; only the one behind the current breakpoint is worth having.
+const wideViewport = useMediaQuery(AKARI_NAV_RAIL_QUERY);
+// The desktop navigation is the mirror case: below the rail breakpoint it is
+// hidden by CSS but still holds every row of the current category. Keeping
+// "mounted" separate lets the first client render match the server (which
+// cannot know the viewport) and decide on the update right after it.
+const mounted = ref(false);
 const pageElement = ref<HTMLElement | null>(null);
 const scrollSentinel = ref<HTMLElement | null>(null);
 const isNotFound = computed(() => page.value.isNotFound === true);
@@ -198,6 +208,7 @@ watch(
   { flush: "post" },
 );
 onMounted(() => {
+  mounted.value = true;
   desktopNavMedia?.addEventListener("change", closeMobileNavOnDesktop);
   syncThemeAttributes();
   requestAnimationFrame(syncBodyTheme);
@@ -237,7 +248,7 @@ onUnmounted(() => {
       <div class="akari-frame__bar">
         <component :is="components.AppBar" />
       </div>
-      <component :is="components.DesktopNav" />
+      <component :is="components.DesktopNav" v-if="wideViewport || !mounted" />
       <div class="akari-main">
         <div
           ref="scrollSentinel"
@@ -301,7 +312,7 @@ onUnmounted(() => {
       start-mode="over"
     >
       <div :id="AKARI_SIDEBAR_ID" class="akari-sidebar-slot" slot="start">
-        <component :is="components.Sidebar" />
+        <component :is="components.Sidebar" v-if="!wideViewport" />
       </div>
     </m3e-drawer-container>
     <SearchDockLayer v-if="config.search.enabled" />
