@@ -964,6 +964,13 @@ html:has(.akari-drawers[start]) {
 .akari-drawer-menu {
   --m3e-nav-menu-item-height: 48px;
   --m3e-nav-menu-item-padding: 16px;
+
+  /*
+   * The scroller clips horizontally, and the selection indicator overshoots
+   * its row while the spring settles. Keep the end side free so the overshoot
+   * lands in the gutter instead of being cut flat at the menu edge.
+   */
+  padding-inline-end: 12px;
 }
 
 /*
@@ -972,8 +979,13 @@ html:has(.akari-drawers[start]) {
  * every row on every frame of the animation. The remembered size keeps the
  * list's scroll height right for rows that were never painted; rows are one
  * line of 13px text in a 48px cell, so it matches the real height.
+ *
+ * `content-visibility` also turns on paint containment, which clips at the
+ * row's box — the very edge the selection indicator overshoots. The selected
+ * row (and a selected group, whose box wraps its whole subtree) therefore
+ * keeps its content visible, so the indicator can paint past the row.
  */
-.akari-drawer-menu [data-akari-nav-leaf] {
+.akari-drawer-menu [data-akari-nav-leaf]:not([selected]) {
   content-visibility: auto;
   contain-intrinsic-size: auto 48px;
 }

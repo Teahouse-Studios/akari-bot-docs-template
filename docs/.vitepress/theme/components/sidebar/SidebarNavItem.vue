@@ -90,6 +90,61 @@ function onGroupClosing(event: Event): void {
   if (event.composedPath()[0] === groupElement.value) remember(false);
 }
 
+/**
+ * A group clips its rows while its height animates, and m3e keeps that
+ * `overflow: hidden` once the animation is over. The clip edge then sits on
+ * the rows' own right edge, so the selection indicator an item grows on
+ * click — a spring that overshoots its row — is cut off flat there. An open
+ * group therefore drops the clip: its rows may paint past their edge, into
+ * the indentation of the level below. m3e restores it with an `!important`
+ * on the opening and closing animations, so a group that is mid-transition
+ * still hides its content.
+ *
+ * Every open group *above* the row has to drop it too: each collapsible ends
+ * exactly on its rows' right edge, so a single clipped ancestor still cuts
+ * the overshoot — which showed on items nested three or more levels deep,
+ * where the group that opened is not the only one in the way.
+ */
+function setGroupClip(element: NavMenuItemElement, clipped: boolean): void {
+  // Closing hides the group's own subtree, so only that collapsible goes back
+  // to clipping. Ancestors keep the rows of their other children unclipped.
+  if (clipped) {
+    const collapsible = element.shadowRoot?.querySelector<HTMLElement>(
+      "m3e-collapsible",
+    );
+    collapsible?.style.removeProperty("overflow");
+    return;
+  }
+
+  for (
+    let node: Element | null = element;
+    node;
+    node = node.parentElement
+  ) {
+    if (node.localName !== "m3e-nav-menu-item") continue;
+    const group = node as NavMenuItemElement;
+    // An ancestor that is closed clips on purpose: its height is 0 and its
+    // rows must not paint outside it.
+    if (group !== element && !group.open) continue;
+    const collapsible = group.shadowRoot?.querySelector<HTMLElement>(
+      "m3e-collapsible",
+    );
+    collapsible?.style.setProperty("overflow", "visible");
+  }
+}
+
+function onGroupOpened(event: Event): void {
+  event.stopPropagation();
+  const element = groupElement.value;
+  if (event.composedPath()[0] === element) setGroupClip(element, false);
+}
+
+function onGroupClosed(event: Event): void {
+  event.stopPropagation();
+  const element = groupElement.value;
+  if (event.composedPath()[0] === element) setGroupClip(element, true);
+}
+
 async function setGroupOpen(
   element: NavMenuItemElement,
   value: boolean,
@@ -188,8 +243,12 @@ async function applyGroupState(): Promise<void> {
       await setGroupOpen(element, false, true);
       await setGroupOpen(element, true, true);
     }
+    // Also covers the group that was already open on the first paint, where
+    // no opening ever ran to end in an `opened` event.
+    setGroupClip(element, false);
   } else if (element.open) {
     await setGroupOpen(element, false, first);
+    setGroupClip(element, true);
   }
 }
 
@@ -250,6 +309,8 @@ watch(
     ref="groupElement"
     @opening="onGroupOpening"
     @closing="onGroupClosing"
+    @opened="onGroupOpened"
+    @closed="onGroupClosed"
   >
     <m3e-icon v-if="icon" slot="icon" :name.attr="icon"></m3e-icon>
     <span slot="label" class="akari-nav-label">{{ item.text }}</span>
