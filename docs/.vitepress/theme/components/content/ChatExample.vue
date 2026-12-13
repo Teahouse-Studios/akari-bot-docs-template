@@ -491,10 +491,11 @@ function resetExample(): void {
         class="chat-example__divider"
         :class="{ 'chat-example__divider--appended': bubble.appended }"
         role="separator"
-        :aria-label="t('chatExampleDivider')"
+        :aria-label="bubble.text || t('chatExampleDivider')"
       >
         <span class="chat-example__divider-rule"></span>
-        <span class="chat-example__divider-wave" aria-hidden="true">〰〰〰</span>
+        <span v-if="bubble.text" class="chat-example__divider-label">{{ bubble.text }}</span>
+        <span v-else class="chat-example__divider-wave" aria-hidden="true">〰〰〰</span>
         <span class="chat-example__divider-rule"></span>
       </div>
       <div

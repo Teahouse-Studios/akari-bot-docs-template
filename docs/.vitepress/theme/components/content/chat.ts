@@ -55,11 +55,23 @@ export interface ChatButton {
 
 const USER_PREFIX = /^(?:用户|user)\s*[：:]\s*/i;
 const BOT_PREFIX = /^(?:机器人|bot)\s*[：:]\s*/i;
-const DIVIDER = /^[〰~～\s\uFE0F]+$/u;
+const DIVIDER_WAVE = /^[〰~～\s\uFE0F]+$/u;
+const DIVIDER_WAVE_LABEL = /^(?:[〰~～]\uFE0F?){3,}\s*(.+?)\s*(?:[〰~～]\uFE0F?){3,}$/u;
+const DIVIDER_DASH_LABEL = /^-{3,}\s*(.+?)\s*-{3,}$/;
 
-function isDivider(line: string): boolean {
+function parseDivider(line: string): string | null {
   const text = line.trim();
-  return DIVIDER.test(text) && text.replace(/[\s\uFE0F]/gu, "").length >= 3;
+  if (DIVIDER_WAVE.test(text) && text.replace(/[\s\uFE0F]/gu, "").length >= 3) {
+    return "";
+  }
+  const labeled = DIVIDER_WAVE_LABEL.exec(text) ?? DIVIDER_DASH_LABEL.exec(text);
+  if (labeled) {
+    const label = labeled[1].trim();
+    if (label && !/^[-\s]+$/.test(label)) {
+      return label;
+    }
+  }
+  return null;
 }
 
 function roleOf(line: string): { role: ChatRole; text: string } | null {
@@ -84,7 +96,7 @@ export function chatBubbles(
   if (messages.length) {
     return splitTrailingImages(
       messages
-        .filter((message) => message.text.trim())
+        .filter((message) => message.role === "divider" || message.text.trim())
         .map((message) => ({
           role:
             message.role === "divider"
@@ -92,7 +104,7 @@ export function chatBubbles(
               : message.role === "user"
                 ? ("user" as const)
                 : ("bot" as const),
-          text: message.text,
+          text: message.role === "divider" ? (message.text ?? "").trim() : message.text,
           ...(message.markdown === true ? { markdown: true } : {}),
         })),
     );
@@ -104,8 +116,9 @@ export function chatBubbles(
     if (!line.trim()) {
       continue;
     }
-    if (isDivider(line)) {
-      bubbles.push({ role: "divider", text: "" });
+    const divider = parseDivider(line);
+    if (divider !== null) {
+      bubbles.push({ role: "divider", text: divider });
       continue;
     }
     const parsed = roleOf(line);

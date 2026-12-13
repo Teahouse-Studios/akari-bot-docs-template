@@ -741,7 +741,7 @@
   align-items: flex-end;
 }
 
-/* 订阅推送示例里的时间分隔，不参与气泡布局。 */
+/* 时间或事件分隔，不参与气泡布局。 */
 .chat-example__divider {
   display: flex;
   gap: 10px;
@@ -761,6 +761,13 @@
 .chat-example__divider-wave {
   font-size: 12px;
   letter-spacing: 0.12em;
+}
+
+.chat-example__divider-label {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .chat-example__row--bot {

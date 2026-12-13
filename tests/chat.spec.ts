@@ -54,6 +54,44 @@ describe("chatBubbles", () => {
     ]);
   });
 
+  it("带文字的波浪线或短横线渲染为带说明的分隔线", () => {
+    expect(
+      chatBubbles([
+        "机器人：已启用。",
+        "〰〰〰 周一 09:00 〰〰〰",
+        "机器人：早安各位！",
+        "--- 新成员加入了群聊 ---",
+        "机器人：欢迎新朋友！",
+      ]),
+    ).toEqual([
+      { role: "bot", text: "已启用。" },
+      { role: "divider", text: "周一 09:00" },
+      { role: "bot", text: "早安各位！" },
+      { role: "divider", text: "新成员加入了群聊" },
+      { role: "bot", text: "欢迎新朋友！" },
+    ]);
+  });
+
+  it("纯短横线不误判为分隔线", () => {
+    expect(chatBubbles(["机器人：上文", "-------", "下文"])).toEqual([
+      { role: "bot", text: "上文\n-------\n下文" },
+    ]);
+  });
+
+  it("显式 messages 支持带文字或无文字的分隔线", () => {
+    expect(
+      chatBubbles([], [
+        { role: "divider", text: "" },
+        { role: "divider", text: " 新成员加入了群聊 " },
+        { role: "bot", text: "欢迎！" },
+      ]),
+    ).toEqual([
+      { role: "divider", text: "" },
+      { role: "divider", text: "新成员加入了群聊" },
+      { role: "bot", text: "欢迎！" },
+    ]);
+  });
+
   it("消息数组优先于日志", () => {
     expect(
       chatBubbles(["用户：日志"], [{ role: "bot", text: "显式消息" }]),
@@ -296,6 +334,7 @@ describe("ChatExample", () => {
       log: ["机器人：成功。", "〰〰〰", "机器人：推送内容"],
     });
     expect(html).toContain("chat-example__divider");
+    expect(html).toContain("chat-example__divider-wave");
     expect(html).toContain('role="separator"');
     expect(html).toContain("Some time later");
     const divider = html.slice(
@@ -303,6 +342,16 @@ describe("ChatExample", () => {
       html.indexOf("chat-example__row"),
     );
     expect(divider).not.toContain("chat-example__avatar");
+  });
+
+  it("带文字分隔线在横线中间显示文字而非波浪线", async () => {
+    const html = await renderChat({
+      log: ["--- 新成员加入了群聊 ---", "机器人：欢迎新朋友！"],
+    });
+    expect(html).toContain("chat-example__divider-label");
+    expect(html).toContain("新成员加入了群聊");
+    expect(html).toContain('aria-label="新成员加入了群聊"');
+    expect(html).not.toContain("chat-example__divider-wave");
   });
 
   it("渲染消息按钮与重置入口，按钮结果不在初始内容中", async () => {
