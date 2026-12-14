@@ -1,6 +1,9 @@
 import { computed, type ComputedRef } from "vue";
 
-import { useAkariConfig } from "../../composables/useAkariConfig";
+import {
+  useAkariConfig,
+  useOptionalAkariConfig,
+} from "../../composables/useAkariConfig";
 
 /**
  * Prefix of the label keys the docs engine copies from its `[labels]`
@@ -37,6 +40,28 @@ export function useGeneratedLabels(): GeneratedLabels {
   const config = useAkariConfig();
   const labels = computed<Record<string, string>>(
     () => config.value.generated.labels ?? {},
+  );
+
+  function label(
+    key: string,
+    params?: Readonly<Record<string, string | number>>,
+  ): string {
+    return formatGeneratedLabel(labels.value[key] ?? "", params);
+  }
+
+  return { labels, label };
+}
+
+/**
+ * Reads generated labels when mounted inside `AkariLayout`, falling back to
+ * `fallback` only when rendered standalone outside the layout in unit tests.
+ */
+export function useOptionalGeneratedLabels(
+  fallback: Readonly<Record<string, string>> = {},
+): GeneratedLabels {
+  const config = useOptionalAkariConfig();
+  const labels = computed<Record<string, string>>(() =>
+    config ? (config.value.generated.labels ?? {}) : { ...fallback },
   );
 
   function label(

@@ -33,10 +33,21 @@ const adapters = computed<AdapterRow[]>(() => {
 
 const selectedKey = computed(() => props.adapter?.trim() ?? "");
 
+function matchesAdapter(key: string, name: string): boolean {
+  return (
+    key === name ||
+    key.endsWith(`.${name}`) ||
+    key.endsWith(`/${name}`) ||
+    key.endsWith(`-${name}`)
+  );
+}
+
 /** One row for a single adapter page, every row for the matrix. */
 const rows = computed<AdapterRow[]>(() => {
   if (!selectedKey.value) return adapters.value;
-  const row = adapters.value.find((item) => item.key === selectedKey.value);
+  const row = adapters.value.find((item) =>
+    matchesAdapter(item.key, selectedKey.value),
+  );
   return row ? [row] : [];
 });
 

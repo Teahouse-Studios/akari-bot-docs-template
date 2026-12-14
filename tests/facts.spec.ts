@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  configParagraphs,
   configSegments,
   dataSegments,
   paramDocs,
@@ -18,16 +19,46 @@ describe("configSegments", () => {
     expect(plain(configSegments({}))).toBe("模块没有配置项。");
   });
 
-  it("声明 config_table 时给出配置表与默认配置文件路径", () => {
+  it("声明公开表时给出全局默认层与用户覆盖层路径", () => {
     expect(plain(configSegments({ table: "module_coin" }))).toBe(
-      "配置表 module_coin，配置文件位于 config/module_coin.toml。",
+      "配置表为 module_coin。只读默认值位于 config/global/module_coin.global.toml，用户覆盖项保存在 config/module_coin.toml 中。",
     );
   });
 
-  it("允许覆盖配置文件路径", () => {
-    expect(plain(configSegments({ table: "bot_telegram", file: "config/bot_telegram-alt.toml" }))).toBe(
-      "配置表 bot_telegram，配置文件位于 config/bot_telegram-alt.toml。",
+  it("同时声明公开表与密钥表时合并输出", () => {
+    expect(plain(configSegments({ table: "bot_discord", secret: true }))).toBe(
+      "配置表为 bot_discord，密钥表为 bot_discord_secret。只读默认值位于 config/global/bot_discord.global.toml，用户覆盖项与密钥保存在 config/bot_discord.toml 中。",
     );
+  });
+
+  it("仅声明敏感配置表时按基础名推断文件", () => {
+    expect(plain(configSegments({ table: "module_github_secret", file: "config/module_github.toml" }))).toBe(
+      "密钥表为 module_github_secret。只读默认值位于 config/global/module_github.global.toml，密钥保存在 config/module_github.toml 中。",
+    );
+  });
+
+  it("关闭默认层路径并覆盖用户配置文件", () => {
+    expect(
+      plain(
+        configSegments({
+          table: "bot_telegram",
+          file: "config/bot_telegram-alt.toml",
+          globalFile: false,
+        }),
+      ),
+    ).toBe("配置表为 bot_telegram，配置文件位于 config/bot_telegram-alt.toml。");
+  });
+
+  it("传入适配器平台名时追加多实例配置段落", () => {
+    const paragraphs = configParagraphs({
+      table: "bot_discord",
+      secret: true,
+      instance: "discord",
+    }).map(plain);
+    expect(paragraphs).toEqual([
+      "配置表为 bot_discord，密钥表为 bot_discord_secret。只读默认值位于 config/global/bot_discord.global.toml，用户覆盖项与密钥保存在 config/bot_discord.toml 中。",
+      "需要运行多个实例时，可执行 akaribot adapter instance add discord <实例 ID> 新增实例。对应配置文件为 config/bot_discord-<实例 ID>.toml，配置表与密钥表分别为 bot_discord-<实例 ID> 与 bot_discord-<实例 ID>_secret。",
+    ]);
   });
 });
 

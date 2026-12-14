@@ -1,6 +1,14 @@
 import { createSSRApp, h, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("vitepress", () => ({
+  useData: () => ({
+    theme: { value: {} },
+    site: { value: { title: "Docs", lang: "zh-CN" } },
+    lang: { value: "zh-CN" },
+  }),
+}));
 
 import CommandUsage from "../docs/.vitepress/theme/components/content/CommandUsage.vue";
 import ModuleAlias from "../docs/.vitepress/theme/components/content/ModuleAlias.vue";
@@ -22,7 +30,19 @@ describe("module fact components", () => {
   it("ModuleConfig 渲染配置表与配置文件路径", async () => {
     const html = await render(ModuleConfig, { table: "module_coin" });
     expect(html).toContain("<code>module_coin</code>");
+    expect(html).toContain("<code>config/global/module_coin.global.toml</code>");
     expect(html).toContain("<code>config/module_coin.toml</code>");
+  });
+
+  it("ModuleConfig 渲染密钥表与适配器多实例说明", async () => {
+    const html = await render(ModuleConfig, {
+      table: "bot_discord",
+      secret: true,
+      instance: "discord",
+    });
+    expect(html).toContain("<code>bot_discord_secret</code>");
+    expect(html).toContain("<code>akaribot adapter instance add discord &lt;实例 ID&gt;</code>");
+    expect(html).toContain("<code>config/bot_discord-&lt;实例 ID&gt;.toml</code>");
   });
 
   it("ModuleData 渲染表名与表结构位置", async () => {

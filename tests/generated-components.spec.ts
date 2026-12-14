@@ -16,6 +16,7 @@ vi.mock("vitepress", () => ({
 
 import AdapterCapabilities from "../docs/.vitepress/theme/components/content/AdapterCapabilities.vue";
 import CliCommandOptions from "../docs/.vitepress/theme/components/content/CliCommandOptions.vue";
+import ModuleConfig from "../docs/.vitepress/theme/components/content/ModuleConfig.vue";
 import ModuleConfigFields from "../docs/.vitepress/theme/components/content/ModuleConfigFields.vue";
 import { formatGeneratedLabel } from "../docs/.vitepress/theme/components/content/generated";
 import { provideAkariConfig } from "../docs/.vitepress/theme/composables/useAkariConfig";
@@ -45,6 +46,8 @@ const labels = {
   gen_argument_optional: "可选",
   gen_argument_separator: "、",
   gen_missing_command: "未找到命令 {command} 的生成数据。",
+  gen_config_public_secret:
+    "配置表为 `{table}`，密钥表为 `{secret}`。只读默认值位于 `{global_file}`，用户覆盖项与密钥保存在 `{file}` 中。",
   gen_feature_image: "图片",
   gen_feature_audio: "音频",
   gen_feature_rss: "RSS 推送",
@@ -134,8 +137,8 @@ describe("ModuleConfigFields", () => {
 
 describe("AdapterCapabilities", () => {
   const packages = {
-    satori: { facts: { features: { support_image: true, support_rss: false } } },
-    kook: { facts: { features: { support_audio: true, support_image: false } } },
+    "adapter-satori": { facts: { features: { support_image: true, support_rss: false } } },
+    "adapter-kook": { facts: { features: { support_audio: true, support_image: false } } },
   };
 
   it("矩阵按文案顺序排列能力列", async () => {
@@ -164,6 +167,16 @@ describe("AdapterCapabilities", () => {
     boxes.theme.value = { akari: { generated: { labels } } };
     const html = await render(AdapterCapabilities);
     expect(html).toContain("未找到适配器能力数据。");
+  });
+});
+
+describe("ModuleConfig", () => {
+  it("从 generated.labels 读取配置位置文案", async () => {
+    boxes.theme.value = { akari: { generated: { labels } } };
+    const html = await render(ModuleConfig, { table: "bot_satori", secret: true });
+    expect(html).toContain("<code>bot_satori</code>");
+    expect(html).toContain("<code>bot_satori_secret</code>");
+    expect(html).toContain("<code>config/global/bot_satori.global.toml</code>");
   });
 });
 
@@ -204,7 +217,14 @@ describe("CliCommandOptions", () => {
 });
 
 describe("generated components", () => {
-  const names = ["ModuleConfigFields", "AdapterCapabilities", "CliCommandOptions"];
+  const names = [
+    "ModuleConfig",
+    "ModuleData",
+    "ModuleAlias",
+    "ModuleConfigFields",
+    "AdapterCapabilities",
+    "CliCommandOptions",
+  ];
 
   it("模板里没有硬编码文案，文字全部来自 labels", () => {
     for (const name of names) {

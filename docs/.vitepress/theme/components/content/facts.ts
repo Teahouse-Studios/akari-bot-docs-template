@@ -16,28 +16,191 @@ function code(value: string): FactSegment {
   return { code: value };
 }
 
-export interface ConfigFacts {
-  /** 模块配置表名，取自 `manifest.toml` 的 `config_table`。 */
-  table?: string;
-  /** 配置文件路径；缺省为 `config/<表名>.toml`。 */
-  file?: string;
+export const DEFAULT_FACT_LABELS: Readonly<Record<string, string>> = {
+  gen_config_none: "模块没有配置项。",
+  gen_config_public:
+    "配置表为 `{table}`。只读默认值位于 `{global_file}`，用户覆盖项保存在 `{file}` 中。",
+  gen_config_public_no_global: "配置表为 `{table}`，配置文件位于 `{file}`。",
+  gen_config_public_secret:
+    "配置表为 `{table}`，密钥表为 `{secret}`。只读默认值位于 `{global_file}`，用户覆盖项与密钥保存在 `{file}` 中。",
+  gen_config_secret_only:
+    "密钥表为 `{secret}`。只读默认值位于 `{global_file}`，密钥保存在 `{file}` 中。",
+  gen_config_secret_no_global: "密钥表为 `{secret}`，配置文件位于 `{file}`。",
+  gen_config_instance:
+    "需要运行多个实例时，可执行 `akaribot adapter instance add {instance} <实例 ID>` 新增实例。对应配置文件为 `config/{base}-<实例 ID>.toml`，配置表与密钥表分别为 `{base}-<实例 ID>` 与 `{base}-<实例 ID>_secret`。",
+  gen_data_none: "模块不保存数据。",
+  gen_data_count: "模块共有 {count} 张数据表，表结构位于 `{model}`。",
+  gen_data_list: "模块的数据表为 `{declaration}`，表结构位于 `{model}`。",
+  gen_alias_label: "别名：",
+};
+
+export type FactLabelResolver = (
+  key: string,
+  params?: Readonly<Record<string, string | number>>,
+) => string;
+
+function defaultLabelResolver(
+  key: string,
+  params: Readonly<Record<string, string | number>> = {},
+): string {
+  const template = DEFAULT_FACT_LABELS[key] ?? "";
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match,
+  );
 }
 
-export function configSegments(props: ConfigFacts): FactSegment[] {
-  const table = (props.table ?? "").trim();
-  if (!table) {
-    return [text("模块没有配置项。")];
+/** 将已替换占位符的文案按反引号拆分为纯文本与代码片段。 */
+export function templateSegments(rendered: string): FactSegment[] {
+  if (!rendered) {
+    return [];
   }
-  const file = (props.file ?? "").trim() || `config/${table}.toml`;
-  return [text("配置表 "), code(table), text("，配置文件位于 "), code(file), text("。")];
+  const segments: FactSegment[] = [];
+  const pattern = /`([^`]+)`/g;
+  let cursor = 0;
+  for (const match of rendered.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > cursor) {
+      segments.push(text(rendered.slice(cursor, start)));
+    }
+    segments.push(code(match[1]));
+    cursor = start + match[0].length;
+  }
+  if (cursor < rendered.length) {
+    segments.push(text(rendered.slice(cursor)));
+  }
+  return segments;
+}
+
+export interface ConfigFacts {
+  /** 公开配置表名，或仅包含密钥表时直接传入 `_secret` 表名。 */
+  table?: string;
+  /** 密钥表开关或表名，传入 `true` 时按公开表自动推断。 */
+  secret?: boolean | string;
+  /** 用户覆盖层配置文件路径，默认为 `config/<基础名>.toml`。 */
+  file?: string;
+  /** 只读默认层配置文件路径，默认为 `config/global/<基础名>.global.toml`，传入 `false` 时省略。 */
+  globalFile?: string | false;
+  /** 适配器平台名称，传入后补充多实例新增命令与配置文件说明。 */
+  instance?: string;
+}
+
+function stripSecretSuffix(name: string): string {
+  if (name === "secret") {
+    return "config";
+  }
+  return name.endsWith("_secret") ? name.slice(0, -"_secret".length) : name;
+}
+
+function resolveConfigTables(props: ConfigFacts): {
+  publicTable: string;
+  secretTable: string;
+  base: string;
+} {
+  const rawTable = (props.table ?? "").trim();
+  if (
+    rawTable.endsWith("_secret") &&
+    (props.secret === undefined || props.secret === false)
+  ) {
+    const base = stripSecretSuffix(rawTable);
+    return { publicTable: "", secretTable: rawTable, base };
+  }
+  const publicTable = rawTable;
+  let secretTable = "";
+  if (typeof props.secret === "string" && props.secret.trim()) {
+    secretTable = props.secret.trim();
+  } else if ((props.secret === true || props.secret === "") && publicTable) {
+    secretTable = publicTable === "config" ? "secret" : `${publicTable}_secret`;
+  }
+  const base = publicTable || (secretTable ? stripSecretSuffix(secretTable) : "");
+  return { publicTable, secretTable, base };
+}
+
+export function configParagraphs(
+  props: ConfigFacts,
+  resolveLabel: FactLabelResolver = defaultLabelResolver,
+): FactSegment[][] {
+  const { publicTable, secretTable, base } = resolveConfigTables(props);
+  const instance = (props.instance ?? "").trim();
+  const paragraphs: FactSegment[][] = [];
+
+  if (!publicTable && !secretTable) {
+    const none = templateSegments(resolveLabel("gen_config_none"));
+    if (none.length) {
+      paragraphs.push(none);
+    }
+  } else {
+    const file = (props.file ?? "").trim() || `config/${base}.toml`;
+    const globalFile =
+      props.globalFile === false
+        ? ""
+        : (typeof props.globalFile === "string" ? props.globalFile.trim() : "") ||
+          `config/global/${base}.global.toml`;
+    let line = "";
+    if (publicTable && secretTable) {
+      line = resolveLabel("gen_config_public_secret", {
+        table: publicTable,
+        secret: secretTable,
+        file,
+        global_file: globalFile,
+      });
+    } else if (publicTable) {
+      line = globalFile
+        ? resolveLabel("gen_config_public", {
+            table: publicTable,
+            file,
+            global_file: globalFile,
+          })
+        : resolveLabel("gen_config_public_no_global", {
+            table: publicTable,
+            file,
+          });
+    } else {
+      line = globalFile
+        ? resolveLabel("gen_config_secret_only", {
+            secret: secretTable,
+            file,
+            global_file: globalFile,
+          })
+        : resolveLabel("gen_config_secret_no_global", {
+            secret: secretTable,
+            file,
+          });
+    }
+    const primary = templateSegments(line);
+    if (primary.length) {
+      paragraphs.push(primary);
+    }
+  }
+
+  if (instance) {
+    const instanceBase = base || `bot_${instance}`;
+    const extra = templateSegments(
+      resolveLabel("gen_config_instance", {
+        instance,
+        base: instanceBase,
+      }),
+    );
+    if (extra.length) {
+      paragraphs.push(extra);
+    }
+  }
+
+  return paragraphs;
+}
+
+export function configSegments(
+  props: ConfigFacts,
+  resolveLabel: FactLabelResolver = defaultLabelResolver,
+): FactSegment[] {
+  return configParagraphs(props, resolveLabel)[0] ?? [];
 }
 
 export interface DataFacts {
   /** 模块拥有的数据表，数组或以逗号分隔的表名。 */
   tables?: string | string[];
-  /** 表结构所在文件；缺省为 `database/models.py`。 */
+  /** 表结构所在文件，默认为 `database/models.py`。 */
   model?: string;
-  /** 是否在句中列出表名；页面随后用表格罗列表结构时关闭。 */
+  /** 是否在句中列出表名，页面随后用表格罗列表结构时可设为 `false`。 */
   list?: boolean;
 }
 
@@ -49,18 +212,24 @@ export function tableNames(tables?: string | string[]): string[] {
   return items.map((item) => item.trim()).filter(Boolean);
 }
 
-export function dataSegments(props: DataFacts): FactSegment[] {
+export function dataSegments(
+  props: DataFacts,
+  resolveLabel: FactLabelResolver = defaultLabelResolver,
+): FactSegment[] {
   const tables = tableNames(props.tables);
   if (!tables.length) {
-    return [text("模块不保存数据。")];
+    return templateSegments(resolveLabel("gen_data_none"));
   }
   const model = (props.model ?? "").trim() || "database/models.py";
   if (props.list === false) {
-    const count = `${tables.length} 张数据表`;
-    return [text("模块共有 "), text(count), text("，表结构位于 "), code(model), text("。")];
+    return templateSegments(
+      resolveLabel("gen_data_count", { count: tables.length, model }),
+    );
   }
-  const declaration = code(`owned_tables = [${tables.map((table) => `"${table}"`).join(", ")}]`);
-  return [text("模块的数据表为 "), declaration, text("，表结构位于 "), code(model), text("。")];
+  const declaration = `owned_tables = [${tables.map((table) => `"${table}"`).join(", ")}]`;
+  return templateSegments(
+    resolveLabel("gen_data_list", { declaration, model }),
+  );
 }
 
 export interface AliasFacts {
