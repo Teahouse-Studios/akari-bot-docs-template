@@ -18,6 +18,7 @@ import ModuleMeta from "./components/content/ModuleMeta.vue";
 import NoticeBox from "./components/content/NoticeBox.vue";
 import ApiCatalog from "./components/content/ApiCatalog.vue";
 import PackageDependencies from "./components/content/PackageDependencies.vue";
+import PixelPreview from "./components/content/PixelPreview.vue";
 import ReviewTool from "./components/content/ReviewTool.vue";
 import SupportedLanguages from "./components/content/SupportedLanguages.vue";
 import VineSeedControl from "./components/content/VineSeedControl.vue";
@@ -45,6 +46,7 @@ export default {
     app.component("NoticeBox", NoticeBox);
     app.component("ApiCatalog", ApiCatalog);
     app.component("PackageDependencies", PackageDependencies);
+    app.component("PixelPreview", PixelPreview);
     app.component("ReviewTool", ReviewTool);
     app.component("SupportedLanguages", SupportedLanguages);
     app.component("CommandUsage", CommandUsage);
@@ -85,6 +87,7 @@ export {
   NoticeBox,
   ApiCatalog,
   PackageDependencies,
+  PixelPreview,
   ReviewTool,
   SupportedLanguages,
   VineSeedControl,

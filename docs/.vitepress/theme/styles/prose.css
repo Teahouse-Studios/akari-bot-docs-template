@@ -47,7 +47,7 @@
 }
 
 /* Nested flow content fills its container instead of the article measure. */
-.akari-prose :is(li, blockquote, .custom-block, .notice-box, .chat-example, td, th) :is(
+.akari-prose :is(li, blockquote, .custom-block, .notice-box, .chat-example, .akari-pixel-preview, td, th) :is(
   p,
   ul,
   ol,
@@ -75,6 +75,13 @@
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Form-field controls rely on m3e-form-field's own Material focus outline. */
+.akari-prose m3e-form-field :is(input, textarea, select, m3e-select):focus,
+.akari-prose m3e-form-field :is(input, textarea, select, m3e-select):focus-visible {
+  outline: none;
+  border-radius: 0;
 }
 
 /* -------------------------------------------------------------------------

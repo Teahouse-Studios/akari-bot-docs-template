@@ -46,6 +46,29 @@ describe("resolveAkariConfig chat avatar", () => {
   });
 });
 
+describe("resolveAkariConfig pixel preview", () => {
+  it("站点未配置或字段缺失时返回 null", () => {
+    expect(resolveAkariConfig().pixelPreview).toBeNull();
+    expect(resolve({ pixelPreview: { runtime: "/pixel-preview/pixel_runtime.zip" } }).pixelPreview).toBeNull();
+  });
+
+  it("保留运行时与镜像地址配置", () => {
+    expect(
+      resolve({
+        pixelPreview: {
+          runtime: " /pixel-preview/pixel_runtime.zip ",
+          worker: "/pixel-preview/pyodide-worker.js",
+          pyodideUrl: "https://cdn.example.com/pyodide/",
+        },
+      }).pixelPreview,
+    ).toEqual({
+      runtime: "/pixel-preview/pixel_runtime.zip",
+      worker: "/pixel-preview/pyodide-worker.js",
+      pyodideUrl: "https://cdn.example.com/pyodide/",
+    });
+  });
+});
+
 describe("resolveAkariConfig defaults", () => {
   it("fills every group with its defaults", () => {
     const config = resolveAkariConfig();

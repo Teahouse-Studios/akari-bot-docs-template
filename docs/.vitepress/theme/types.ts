@@ -743,6 +743,13 @@ export interface GeneratedData {
   labels?: Record<string, string>;
 }
 
+/** 像素预览静态运行时路径，由文档引擎在构建阶段写入。 */
+export interface AkariPixelPreviewConfig {
+  runtime: string;
+  worker: string;
+  pyodideUrl?: string;
+}
+
 export interface AkariThemeConfig {
   /**
    * Prefix of the documented commands, e.g. `~`. The docs engine fills it from
@@ -764,6 +771,8 @@ export interface AkariThemeConfig {
   apiCatalog?: AkariApiCatalog;
   /** 构建期算出的配置表、适配器能力与命令数据，由文档引擎写入。 */
   generated?: GeneratedData;
+  /** 像素预览运行时路径。未启用像素预览时留空。 */
+  pixelPreview?: AkariPixelPreviewConfig;
   brand?: AkariBrandConfig;
   appBar?: AkariAppBarConfig;
   sidebar?: AkariSidebarConfig;
@@ -905,6 +914,8 @@ export interface ResolvedAkariThemeConfig {
   apiCatalog: AkariApiCatalog;
   /** 构建期数据；两个映射始终存在，内容为空时组件显示提示。 */
   generated: GeneratedData;
+  /** 像素预览运行时路径。未启用时为 null。 */
+  pixelPreview: AkariPixelPreviewConfig | null;
   messages: AkariMessages;
   brand: AkariBrandConfig;
   appBar: {

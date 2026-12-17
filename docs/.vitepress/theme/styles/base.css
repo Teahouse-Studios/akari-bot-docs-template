@@ -81,6 +81,22 @@ m3e-app-bar {
 }
 
 /*
+ * Material text fields omit browser-native numeric spin buttons; keep
+ * keyboard stepping and numeric validation without rendering the OS widget.
+ */
+m3e-form-field input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+m3e-form-field input[type="number"]::-webkit-outer-spin-button,
+m3e-form-field input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+/*
  * Edge of the document and footer surfaces. At rest they have none; once the
  * content slides under the app bar a faint outline fades in. The strength is
  * a registered percentage, mixed into an opaque color (see

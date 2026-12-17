@@ -18,6 +18,7 @@ import { mergeSettings } from "./settings";
 import type {
   AkariFooterLink,
   AkariFooterLinkGroup,
+  AkariPixelPreviewConfig,
   AkariSearchBackendConfig,
   AkariSocialLink,
   AkariThemeConfig,
@@ -186,6 +187,15 @@ function normalizeGenerated(value: unknown): GeneratedData {
   return { packages, cli, labels };
 }
 
+function normalizePixelPreview(value: unknown): AkariPixelPreviewConfig | null {
+  if (!isRecord(value)) return null;
+  const runtime = typeof value.runtime === "string" ? value.runtime.trim() : "";
+  const worker = typeof value.worker === "string" ? value.worker.trim() : "";
+  if (!runtime || !worker) return null;
+  const pyodideUrl = typeof value.pyodideUrl === "string" ? value.pyodideUrl.trim() : "";
+  return pyodideUrl ? { runtime, worker, pyodideUrl } : { runtime, worker };
+}
+
 /**
  * Merges the theme options with their defaults. `site.lang` selects the
  * language the strings and fonts come from; VitePress passes the current
@@ -235,6 +245,7 @@ export function resolveAkariConfig(
     supportedLanguages: normalizeSupportedLanguages(akari.supportedLanguages),
     apiCatalog: akari.apiCatalog ?? { groups: [] },
     generated: normalizeGenerated(akari.generated),
+    pixelPreview: normalizePixelPreview(akari.pixelPreview),
     messages,
     brand: {
       logo: brand.logo ?? appBar.logo ?? themeConfig.logo,

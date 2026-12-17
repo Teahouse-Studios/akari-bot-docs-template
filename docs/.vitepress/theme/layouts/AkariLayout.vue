@@ -141,15 +141,66 @@ const SHELL_COLOR_TOKENS = [
   "--m3e-scrollbar-thumb-color",
 ] as const;
 
+let rootThemeSheet: CSSStyleSheet | null = null;
+let unmounted = false;
+
+function collectThemeRootDeclarations(theme: HTMLElement): string {
+  const sheets = theme.shadowRoot?.adoptedStyleSheets;
+  if (!sheets?.length) return "";
+  const declarations: string[] = [];
+  for (const sheet of sheets) {
+    let rules: CSSRuleList;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (let ruleIndex = 0; ruleIndex < rules.length; ruleIndex++) {
+      const rule = rules.item(ruleIndex);
+      if (!rule || !("selectorText" in rule) || !("style" in rule)) continue;
+      const styleRule = rule as CSSStyleRule;
+      if (styleRule.selectorText.trim() !== ":host") continue;
+      const { style } = styleRule;
+      for (let propIndex = 0; propIndex < style.length; propIndex++) {
+        const property = style.item(propIndex);
+        if (!property.startsWith("--")) continue;
+        const value = style.getPropertyValue(property).trim();
+        if (value) declarations.push(`${property}: ${value};`);
+      }
+    }
+  }
+  return declarations.join(" ");
+}
+
 function copyThemeColorTokens(theme: HTMLElement): void {
-  // Every token is read before any is written: a new value on the root
-  // invalidates the whole page's style, so reading the next token after it
-  // would recompute all of it again, once per token.
+  const rootStyle = document.documentElement.style;
+  const declarations = collectThemeRootDeclarations(theme);
+  if (
+    declarations &&
+    "adoptedStyleSheets" in document &&
+    typeof CSSStyleSheet === "function"
+  ) {
+    if (!rootThemeSheet) {
+      rootThemeSheet = new CSSStyleSheet();
+    }
+    rootThemeSheet.replaceSync(`:root { ${declarations} }`);
+    if (!document.adoptedStyleSheets.includes(rootThemeSheet)) {
+      document.adoptedStyleSheets = [
+        ...document.adoptedStyleSheets,
+        rootThemeSheet,
+      ];
+    }
+    // Clear any inline fallback values so the adopted :root sheet stays authoritative.
+    SHELL_COLOR_TOKENS.forEach((token) => rootStyle.removeProperty(token));
+    return;
+  }
+
+  // Fallback when m3e-theme has not adopted its shadow sheet yet: read all
+  // tokens before writing so a single style invalidation suffices.
   const computed = getComputedStyle(theme);
   const values = SHELL_COLOR_TOKENS.map((token) =>
     computed.getPropertyValue(token).trim(),
   );
-  const rootStyle = document.documentElement.style;
 
   SHELL_COLOR_TOKENS.forEach((token, index) => {
     if (values[index]) rootStyle.setProperty(token, values[index]);
@@ -174,11 +225,26 @@ function syncBodyTheme(): void {
   const theme = themeElement.value;
   if (!theme) return;
 
-  // m3e-theme is nested inside #app, so the palette it publishes on its
-  // shadow host never reaches html/body on its own. Copy the active color
-  // tokens to the document root; html/body then resolve their background and
-  // foreground from the same dynamic palette as everything inside the theme.
+  // m3e-theme is nested inside #app, so the tokens it publishes on :host
+  // never reach html/body or body-mounted popovers (m3e-option-panel,
+  // m3e-menu, m3e-tooltip) on their own. Mirror the full token set to :root.
   copyThemeColorTokens(theme);
+}
+
+function syncThemeAfterUpgrade(): void {
+  const theme = themeElement.value as
+    | (HTMLElement & { updateComplete?: Promise<unknown> })
+    | null;
+  if (!theme) return;
+  if (theme.updateComplete) {
+    void theme.updateComplete.then(() => {
+      if (!unmounted) syncBodyTheme();
+    });
+    return;
+  }
+  requestAnimationFrame(() => {
+    if (!unmounted) syncBodyTheme();
+  });
 }
 
 function syncThemeAttributes(): void {
@@ -208,13 +274,23 @@ watch(
   { flush: "post" },
 );
 onMounted(() => {
+  unmounted = false;
   mounted.value = true;
   desktopNavMedia?.addEventListener("change", closeMobileNavOnDesktop);
+  window.addEventListener("akari-ready", syncThemeAfterUpgrade);
   syncThemeAttributes();
-  requestAnimationFrame(syncBodyTheme);
+  syncThemeAfterUpgrade();
 });
 onUnmounted(() => {
+  unmounted = true;
   desktopNavMedia?.removeEventListener("change", closeMobileNavOnDesktop);
+  window.removeEventListener("akari-ready", syncThemeAfterUpgrade);
+  if (rootThemeSheet && "adoptedStyleSheets" in document) {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+      (sheet) => sheet !== rootThemeSheet,
+    );
+  }
+  rootThemeSheet = null;
 });
 </script>
 
