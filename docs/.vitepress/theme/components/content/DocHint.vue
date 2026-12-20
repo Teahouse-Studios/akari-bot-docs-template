@@ -332,6 +332,8 @@ const paragraphs = computed(() => parseParagraphs(props.text));
 
 const mounted = ref(false);
 const isMobile = ref(false);
+const rootEl = ref<HTMLElement | null>(null);
+const alignEnd = ref(false);
 const triggerEl = ref<HTMLButtonElement | null>(null);
 const tooltipEl = ref<RichTooltipElement | null>(null);
 const isOpen = ref(false);
@@ -475,6 +477,52 @@ function scheduleHide(): void {
   }, HIDE_DELAY_MS);
 }
 
+function updateExpandDirection(): void {
+  if (typeof window === "undefined" || isMobile.value) {
+    alignEnd.value = false;
+    return;
+  }
+  if (isOpen.value) {
+    return;
+  }
+  const root = rootEl.value;
+  if (!root) {
+    return;
+  }
+  const rootRect = root.getBoundingClientRect();
+  const expandInner = triggerEl.value?.querySelector<HTMLElement>(".doc-hint__expand-inner");
+  const extraWidth = expandInner ? expandInner.scrollWidth : 0;
+  const estimatedExtra =
+    extraWidth > 0 ? extraWidth : Math.max(48, resolvedLabel.value.length * 14 + 22);
+  const expandedWidth = rootRect.width + estimatedExtra;
+
+  let boundLeft = VIEWPORT_MARGIN_PX;
+  let boundRight = window.innerWidth - VIEWPORT_MARGIN_PX;
+  let ancestor = root.parentElement;
+  while (ancestor && ancestor !== document.body && ancestor !== document.documentElement) {
+    const overflowX = window.getComputedStyle(ancestor).overflowX;
+    if (
+      overflowX === "hidden" ||
+      overflowX === "clip" ||
+      overflowX === "auto" ||
+      overflowX === "scroll" ||
+      ancestor.matches(
+        ".akari-prose, .vp-doc, .chat-example, p, li, td, th, blockquote, dd, dt, h1, h2, h3, h4, h5, h6",
+      )
+    ) {
+      const rect = ancestor.getBoundingClientRect();
+      boundLeft = Math.max(boundLeft, rect.left + 4);
+      boundRight = Math.min(boundRight, rect.right - 4);
+    }
+    ancestor = ancestor.parentElement;
+  }
+
+  const isRtl = window.getComputedStyle(root).direction === "rtl";
+  const availableForward = isRtl ? rootRect.right - boundLeft : boundRight - rootRect.left;
+  const availableBackward = isRtl ? boundRight - rootRect.left : rootRect.right - boundLeft;
+  alignEnd.value = availableForward < expandedWidth && availableBackward > availableForward;
+}
+
 function onRootPointerEnterCapture(event: Event): void {
   const trigger = triggerEl.value;
   if (!trigger || !(event.target instanceof Node) || !trigger.contains(event.target)) {
@@ -485,6 +533,7 @@ function onRootPointerEnterCapture(event: Event): void {
   if (isMobile.value || !isMousePointer(event)) {
     return;
   }
+  updateExpandDirection();
   hoveringTrigger.value = true;
   clearHideTimer();
   if (isOpen.value || openTimer !== null) {
@@ -523,6 +572,9 @@ function onRootFocusCapture(event: Event): void {
     return;
   }
   event.stopPropagation();
+  if (event.type === "focusin") {
+    updateExpandDirection();
+  }
 }
 
 function onBasePointerEnter(event: Event): void {
@@ -727,6 +779,7 @@ function onRootClickCapture(event: MouseEvent): void {
     return;
   }
   if (!isOpen.value) {
+    updateExpandDirection();
     pinned.value = true;
     openedByHover.value = false;
     showTooltip();
@@ -855,8 +908,12 @@ onBeforeUnmount(() => {
 
 <template>
   <span
+    ref="rootEl"
     class="doc-hint"
-    :class="[`doc-hint--${normalizedKind}`, { 'doc-hint--open': isOpen }]"
+    :class="[
+      `doc-hint--${normalizedKind}`,
+      { 'doc-hint--open': isOpen, 'doc-hint--align-end': alignEnd },
+    ]"
     @click.capture="onRootClickCapture"
     @pointerenter.capture="onRootPointerEnterCapture"
     @pointerleave.capture="onRootPointerLeaveCapture"

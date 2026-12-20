@@ -1211,11 +1211,22 @@
 
 /* Inline progressive-disclosure hint badges & rich tooltips (M3E Expressive). */
 .doc-hint {
-  display: inline;
-  vertical-align: baseline;
+  position: relative;
+  display: inline-block;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-inline: 2px;
+  vertical-align: middle;
+  line-height: 1;
   --doc-hint-bg: var(--md-sys-color-primary-container);
   --doc-hint-fg: var(--md-sys-color-on-primary-container);
   --doc-hint-accent: var(--md-sys-color-primary);
+}
+
+.doc-hint:hover,
+.doc-hint:focus-within,
+.doc-hint--open {
+  z-index: 20;
 }
 
 .doc-hint--detail {
@@ -1248,15 +1259,20 @@ html.dark .doc-hint--limit {
 }
 
 .doc-hint__trigger {
-  position: relative;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 1;
   display: inline-flex;
   gap: 0;
   align-items: center;
   justify-content: center;
   block-size: 20px;
+  inline-size: max-content;
   min-inline-size: 20px;
+  max-inline-size: calc(100vw - 24px);
   box-sizing: border-box;
-  margin-inline: 2px;
+  margin: 0;
   padding: 3px;
   border: none;
   border-radius: var(--md-sys-shape-corner-full, 999px);
@@ -1268,7 +1284,6 @@ html.dark .doc-hint--limit {
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.01em;
-  vertical-align: middle;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
@@ -1278,6 +1293,11 @@ html.dark .doc-hint--limit {
       var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1)),
     box-shadow 180ms
       var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.doc-hint--align-end .doc-hint__trigger {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
 }
 
 .doc-hint__trigger:hover,
@@ -1625,8 +1645,13 @@ html.dark .doc-hint-sheet {
   margin-inline: 24px;
 }
 
-.chat-example__hints .doc-hint__trigger {
+.chat-example__hints .doc-hint {
   margin-inline: 0;
+}
+
+.chat-example__hints--user .doc-hint__trigger {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
 }
 
 .chat-example__row--has-hints .chat-example__bubble {
