@@ -249,5 +249,11 @@ export default {
     chatExampleActions: "消息按钮",
     chatExampleDismiss: "关闭并删除这条消息",
     chatExampleButton: "按钮",
+    docHintDetail: "细节",
+    docHintTip: "提示",
+    docHintRule: "规则",
+    docHintLimit: "限制",
+    docHintOpenLabel: "查看说明：{label}",
+    docHintClose: "关闭",
   },
 } satisfies AkariBuiltInLanguage;

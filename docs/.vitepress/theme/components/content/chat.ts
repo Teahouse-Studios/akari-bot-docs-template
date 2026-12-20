@@ -7,11 +7,24 @@
 
 export type ChatRole = "user" | "bot" | "divider";
 
+export type ChatHintKind = "detail" | "tip" | "rule" | "limit";
+
+export interface ChatHintSpec {
+  label?: string;
+  title?: string;
+  text: string;
+  kind?: ChatHintKind;
+}
+
+export type ChatHintInput = string | ChatHintSpec;
+
 export interface ChatBubble {
   role: ChatRole;
   text: string;
   /** 对应 Markdown 消息元素；省略时按纯文本渲染。 */
   markdown?: boolean;
+  /** 归一化后的气泡说明角标。 */
+  hints?: ChatHintSpec[];
 }
 
 export interface ChatImage {
@@ -39,6 +52,10 @@ export interface ChatMessage {
   text: string;
   /** 对应 Markdown 消息元素；省略时按纯文本渲染。 */
   markdown?: boolean;
+  /** 气泡下方的单条说明角标。 */
+  hint?: ChatHintInput;
+  /** 气泡下方的多条说明角标。 */
+  hints?: readonly ChatHintInput[];
 }
 
 /** 消息下方附带的按钮；点击后把 `reply` 或 `messages` 追加到对话末尾。 */
@@ -86,6 +103,56 @@ function roleOf(line: string): { role: ChatRole; text: string } | null {
   return null;
 }
 
+const VALID_HINT_KINDS = new Set<ChatHintKind>(["detail", "tip", "rule", "limit"]);
+
+function normalizeHintItem(entry: ChatHintInput | null | undefined): ChatHintSpec | null {
+  if (typeof entry === "string") {
+    const text = entry.trim();
+    return text ? { text } : null;
+  }
+  if (!entry || typeof entry !== "object") {
+    return null;
+  }
+  const text = typeof entry.text === "string" ? entry.text.trim() : "";
+  if (!text) {
+    return null;
+  }
+  const label = typeof entry.label === "string" ? entry.label.trim() : "";
+  const title = typeof entry.title === "string" ? entry.title.trim() : "";
+  const kind =
+    typeof entry.kind === "string" && VALID_HINT_KINDS.has(entry.kind as ChatHintKind)
+      ? (entry.kind as ChatHintKind)
+      : undefined;
+  return {
+    ...(label ? { label } : {}),
+    ...(title ? { title } : {}),
+    text,
+    ...(kind ? { kind } : {}),
+  };
+}
+
+function normalizeChatHints(
+  hint?: ChatHintInput,
+  hints?: readonly ChatHintInput[],
+): ChatHintSpec[] {
+  const result: ChatHintSpec[] = [];
+  if (hint !== undefined) {
+    const normalized = normalizeHintItem(hint);
+    if (normalized) {
+      result.push(normalized);
+    }
+  }
+  if (Array.isArray(hints)) {
+    for (const item of hints) {
+      const normalized = normalizeHintItem(item);
+      if (normalized) {
+        result.push(normalized);
+      }
+    }
+  }
+  return result;
+}
+
 /**
  * 把简写日志折成气泡。不带前缀的行续接上一条，多行回复不必重复前缀。
  */
@@ -97,16 +164,20 @@ export function chatBubbles(
     return splitTrailingImages(
       messages
         .filter((message) => message.role === "divider" || message.text.trim())
-        .map((message) => ({
-          role:
-            message.role === "divider"
-              ? ("divider" as const)
-              : message.role === "user"
-                ? ("user" as const)
-                : ("bot" as const),
-          text: message.role === "divider" ? (message.text ?? "").trim() : message.text,
-          ...(message.markdown === true ? { markdown: true } : {}),
-        })),
+        .map((message) => {
+          const hints = normalizeChatHints(message.hint, message.hints);
+          return {
+            role:
+              message.role === "divider"
+                ? ("divider" as const)
+                : message.role === "user"
+                  ? ("user" as const)
+                  : ("bot" as const),
+            text: message.role === "divider" ? (message.text ?? "").trim() : message.text,
+            ...(message.markdown === true ? { markdown: true } : {}),
+            ...(hints.length ? { hints } : {}),
+          };
+        }),
     );
   }
 
@@ -235,7 +306,12 @@ function splitTrailingImages(bubbles: ChatBubble[]): ChatBubble[] {
       continue;
     }
     split.push(
-      { role: bubble.role, text, ...(bubble.markdown ? { markdown: true } : {}) },
+      {
+        role: bubble.role,
+        text,
+        ...(bubble.markdown ? { markdown: true } : {}),
+        ...(bubble.hints?.length ? { hints: bubble.hints } : {}),
+      },
       {
         role: bubble.role,
         text: images

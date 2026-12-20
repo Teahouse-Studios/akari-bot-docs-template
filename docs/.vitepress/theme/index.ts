@@ -9,6 +9,7 @@ import AdapterCapabilities from "./components/content/AdapterCapabilities.vue";
 import ChatExample from "./components/content/ChatExample.vue";
 import CliCommandOptions from "./components/content/CliCommandOptions.vue";
 import CommandUsage from "./components/content/CommandUsage.vue";
+import DocHint from "./components/content/DocHint.vue";
 import ImagePreview from "./components/content/ImagePreview.vue";
 import ModuleAlias from "./components/content/ModuleAlias.vue";
 import ModuleConfig from "./components/content/ModuleConfig.vue";
@@ -50,6 +51,7 @@ export default {
     app.component("ReviewTool", ReviewTool);
     app.component("SupportedLanguages", SupportedLanguages);
     app.component("CommandUsage", CommandUsage);
+    app.component("DocHint", DocHint);
     app.component("ChatExample", ChatExample);
     app.component("ModuleConfig", ModuleConfig);
     app.component("ModuleConfigFields", ModuleConfigFields);
@@ -79,6 +81,7 @@ export {
   CliCommandOptions,
   ImagePreview,
   CommandUsage,
+  DocHint,
   ModuleAlias,
   ModuleConfig,
   ModuleConfigFields,

@@ -568,6 +568,12 @@ export interface AkariMessages {
   fluidDemoWallVinesInSafeZone: string;
   fluidDemoOn: string;
   fluidDemoOff: string;
+  docHintDetail: string;
+  docHintTip: string;
+  docHintRule: string;
+  docHintLimit: string;
+  docHintOpenLabel: string;
+  docHintClose: string;
 }
 
 /**

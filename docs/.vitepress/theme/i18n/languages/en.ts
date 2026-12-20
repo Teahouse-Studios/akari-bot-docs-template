@@ -237,5 +237,11 @@ export default {
     chatExampleActions: "Message actions",
     chatExampleDismiss: "Close and delete this message",
     chatExampleButton: "Button",
+    docHintDetail: "Detail",
+    docHintTip: "Tip",
+    docHintRule: "Rule",
+    docHintLimit: "Limit",
+    docHintOpenLabel: "View note: {label}",
+    docHintClose: "Close",
   },
 } satisfies AkariBuiltInLanguage;

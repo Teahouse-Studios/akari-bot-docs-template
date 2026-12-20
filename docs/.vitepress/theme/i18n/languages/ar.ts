@@ -259,5 +259,11 @@ export default {
     chatExampleActions: "إجراءات الرسالة",
     chatExampleDismiss: "إغلاق هذه الرسالة وحذفها",
     chatExampleButton: "زر",
+    docHintDetail: "تفصيل",
+    docHintTip: "تلميح",
+    docHintRule: "قاعدة",
+    docHintLimit: "حد",
+    docHintOpenLabel: "عرض الملاحظة: {label}",
+    docHintClose: "إغلاق",
   },
 } satisfies AkariBuiltInLanguage;

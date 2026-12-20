@@ -17,6 +17,7 @@ import {
   type ChatImage,
   type ChatMessage,
 } from "./chat";
+import DocHint from "./DocHint.vue";
 import WikiCard from "./WikiCard.vue";
 
 const props = withDefaults(
@@ -499,11 +500,27 @@ function resetExample(): void {
         <span class="chat-example__divider-rule"></span>
       </div>
       <div
-        v-else
+        v-if="bubble.role === 'divider' && bubble.hints?.length"
+        class="chat-example__hints chat-example__hints--divider"
+      >
+        <DocHint
+          v-for="(hint, hintIndex) in bubble.hints"
+          :key="hintIndex"
+          :label="hint.label"
+          :title="hint.title"
+          :text="hint.text"
+          :kind="hint.kind"
+        />
+      </div>
+      <div
+        v-if="bubble.role !== 'divider'"
         class="chat-example__row"
         :class="[
           `chat-example__row--${bubble.role}`,
-          { 'chat-example__row--appended': bubble.appended },
+          {
+            'chat-example__row--appended': bubble.appended,
+            'chat-example__row--has-hints': Boolean(bubble.hints?.length),
+          },
         ]"
       >
         <span
@@ -514,6 +531,19 @@ function resetExample(): void {
           <img v-if="avatar" :src="avatarSrc" alt="" loading="lazy" />
           <m3e-icon v-else name="smart_toy"></m3e-icon>
         </span>
+        <div
+          v-if="bubble.role === 'user' && bubble.hints?.length"
+          class="chat-example__hints chat-example__hints--user"
+        >
+          <DocHint
+            v-for="(hint, hintIndex) in bubble.hints"
+            :key="hintIndex"
+            :label="hint.label"
+            :title="hint.title"
+            :text="hint.text"
+            :kind="hint.kind"
+          />
+        </div>
         <div
           class="chat-example__bubble"
           :class="{ 'chat-example__bubble--image': isImageOnly(bubble.text) }"
@@ -553,6 +583,19 @@ function resetExample(): void {
               <template v-else>{{ segment.text }}</template>
             </template>
           </template>
+        </div>
+        <div
+          v-if="bubble.role === 'bot' && bubble.hints?.length"
+          class="chat-example__hints chat-example__hints--bot"
+        >
+          <DocHint
+            v-for="(hint, hintIndex) in bubble.hints"
+            :key="hintIndex"
+            :label="hint.label"
+            :title="hint.title"
+            :text="hint.text"
+            :kind="hint.kind"
+          />
         </div>
         <span
           v-if="bubble.role === 'user'"

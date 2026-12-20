@@ -153,6 +153,58 @@ describe("chatBubbles", () => {
       { role: "bot", text: "![图](a.png)" },
     ]);
   });
+
+  it("归一化消息上的 hint 与 hints 字段", () => {
+    expect(
+      chatBubbles(
+        [],
+        [
+          {
+            role: "bot",
+            text: "结果",
+            hint: "  单条说明  ",
+            hints: [
+              { label: "模式回退", title: "回退规则", text: "自动切换回 `auto`。", kind: "rule" },
+              { text: "   " },
+              { text: "频率限制", kind: "limit" },
+            ],
+          },
+          { role: "divider", text: "稍后", hint: { text: "定时推送", kind: "tip" } },
+        ],
+      ),
+    ).toEqual([
+      {
+        role: "bot",
+        text: "结果",
+        hints: [
+          { text: "单条说明" },
+          { label: "模式回退", title: "回退规则", text: "自动切换回 `auto`。", kind: "rule" },
+          { text: "频率限制", kind: "limit" },
+        ],
+      },
+      {
+        role: "divider",
+        text: "稍后",
+        hints: [{ text: "定时推送", kind: "tip" }],
+      },
+    ]);
+  });
+
+  it("拆分尾部图片时 hints 留在文本气泡，纯图片气泡保留 hints", () => {
+    expect(
+      chatBubbles(
+        [],
+        [
+          { role: "bot", text: "渲染结果\n![图](a.png)", hint: "生成耗时 1 秒" },
+          { role: "bot", text: "![纯图](b.png)", hint: "原图尺寸" },
+        ],
+      ),
+    ).toEqual([
+      { role: "bot", text: "渲染结果", hints: [{ text: "生成耗时 1 秒" }] },
+      { role: "bot", text: "![图](a.png)" },
+      { role: "bot", text: "![纯图](b.png)", hints: [{ text: "原图尺寸" }] },
+    ]);
+  });
 });
 
 describe("chatButtonBubbles", () => {
@@ -197,6 +249,21 @@ describe("chatButtonBubbles", () => {
         messages: [{ role: "bot", text: "显式消息" }],
       }),
     ).toEqual([{ role: "bot", text: "显式消息" }]);
+  });
+
+  it("按钮明确指定的消息保留气泡 hints", () => {
+    expect(
+      chatButtonBubbles({
+        label: "继续",
+        messages: [{ role: "bot", text: "详情", hint: { label: "权限", text: "仅管理员可用", kind: "rule" } }],
+      }),
+    ).toEqual([
+      {
+        role: "bot",
+        text: "详情",
+        hints: [{ label: "权限", text: "仅管理员可用", kind: "rule" }],
+      },
+    ]);
   });
 });
 
@@ -253,6 +320,22 @@ function renderChat(props: Record<string, unknown>): Promise<string> {
     defineComponent({
       setup(_, { slots }) {
         return () => h("button", { class: "m3e-icon-button" }, slots.default?.());
+      },
+    }),
+  );
+  app.component(
+    "m3e-rich-tooltip",
+    defineComponent({
+      setup(_, { slots }) {
+        return () => h("m3e-rich-tooltip", {}, [slots.subhead?.(), slots.default?.(), slots.actions?.()]);
+      },
+    }),
+  );
+  app.component(
+    "m3e-rich-tooltip-action",
+    defineComponent({
+      setup(_, { slots }) {
+        return () => h("m3e-rich-tooltip-action", {}, slots.default?.());
       },
     }),
   );
@@ -434,5 +517,37 @@ describe("ChatExample", () => {
     });
     expect(html).toContain("chat-example--fixed-image-width");
     expect(html).toContain("--chat-example-image-width:320px");
+  });
+
+  it("渲染 user、bot、divider 的气泡角标并按角色对齐", async () => {
+    const html = await renderChat({
+      messages: [
+        { role: "user", text: "~wiki 石头", hint: "支持别名" },
+        { role: "divider", text: "10 分钟后", hint: { label: "推送", text: "后台自动检测", kind: "tip" } },
+        {
+          role: "bot",
+          text: "查询完成",
+          hints: [{ label: "限制", title: "频率限制", text: "每分钟 `10` 次。", kind: "limit" }],
+        },
+      ],
+    });
+    expect(html).toContain("chat-example__row--has-hints");
+    expect(html).toContain("chat-example__hints--user");
+    expect(html).toContain("chat-example__hints--divider");
+    expect(html).toContain("chat-example__hints--bot");
+    // user hints appear before the user bubble; bot hints appear after the bot bubble
+    const userHintsIndex = html.indexOf("chat-example__hints--user");
+    const userBubbleIndex = html.indexOf("~wiki 石头");
+    const botBubbleIndex = html.indexOf("查询完成");
+    const botHintsIndex = html.indexOf("chat-example__hints--bot");
+    expect(userHintsIndex).toBeGreaterThan(-1);
+    expect(userHintsIndex).toBeLessThan(userBubbleIndex);
+    expect(botBubbleIndex).toBeGreaterThan(-1);
+    expect(botHintsIndex).toBeGreaterThan(botBubbleIndex);
+    expect(html).toContain("支持别名");
+    expect(html).toContain("doc-hint--tip");
+    expect(html).toContain("后台自动检测");
+    expect(html).toContain("doc-hint--limit");
+    expect(html).toContain('<code class="doc-hint__code">10</code>');
   });
 });

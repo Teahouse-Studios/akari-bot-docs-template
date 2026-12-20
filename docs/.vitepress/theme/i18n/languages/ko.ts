@@ -258,5 +258,11 @@ export default {
     chatExampleActions: "메시지 작업",
     chatExampleDismiss: "이 메시지를 닫고 삭제",
     chatExampleButton: "버튼",
+    docHintDetail: "세부 정보",
+    docHintTip: "팁",
+    docHintRule: "규칙",
+    docHintLimit: "제한",
+    docHintOpenLabel: "설명 보기: {label}",
+    docHintClose: "닫기",
   },
 } satisfies AkariBuiltInLanguage;

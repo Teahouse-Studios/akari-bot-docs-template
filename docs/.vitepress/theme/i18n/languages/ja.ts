@@ -261,5 +261,11 @@ export default {
     chatExampleActions: "メッセージの操作",
     chatExampleDismiss: "このメッセージを閉じて削除",
     chatExampleButton: "ボタン",
+    docHintDetail: "詳細",
+    docHintTip: "ヒント",
+    docHintRule: "ルール",
+    docHintLimit: "制限",
+    docHintOpenLabel: "説明を表示：{label}",
+    docHintClose: "閉じる",
   },
 } satisfies AkariBuiltInLanguage;
