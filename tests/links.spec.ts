@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPagePath } from "../docs/.vitepress/theme/links";
+import { isPagePath, resolveSamePageHash } from "../docs/.vitepress/theme/links";
 
 describe("isPagePath", () => {
   it("treats .html files and extensionless paths as pages", () => {
@@ -20,5 +20,27 @@ describe("isPagePath", () => {
   it("only looks at the last segment", () => {
     expect(isPagePath("/v1.2/guide")).toBe(true);
     expect(isPagePath("/v1.2/guide.html")).toBe(true);
+  });
+});
+
+describe("resolveSamePageHash", () => {
+  const base = "https://docs.example/module-wiki/";
+
+  it("matches hash links on the same normalized page", () => {
+    expect(resolveSamePageHash(base, "#wiki-1")).toBe("#wiki-1");
+    expect(resolveSamePageHash(base, "/module-wiki/#wiki-1")).toBe("#wiki-1");
+    expect(resolveSamePageHash("https://docs.example/module-wiki/index.html", "/module-wiki/#wiki-1")).toBe(
+      "#wiki-1",
+    );
+    expect(
+      resolveSamePageHash("https://docs.example/adapter-milky/config", "/adapter-milky/config.html#sec"),
+    ).toBe("#sec");
+  });
+
+  it("returns null for cross-page links, empty hashes, query changes, and text fragments", () => {
+    expect(resolveSamePageHash(base, "/module-dice/#roll")).toBeNull();
+    expect(resolveSamePageHash(base, "/module-wiki/")).toBeNull();
+    expect(resolveSamePageHash(base, "/module-wiki/?tab=1#wiki-1")).toBeNull();
+    expect(resolveSamePageHash(base, "#:~:text=wiki")).toBeNull();
   });
 });

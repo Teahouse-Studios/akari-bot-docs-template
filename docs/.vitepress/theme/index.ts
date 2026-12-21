@@ -24,7 +24,7 @@ import SupportedLanguages from "./components/content/SupportedLanguages.vue";
 import VineSeedControl from "./components/content/VineSeedControl.vue";
 import SearchDock from "./search/components/SearchDock.vue";
 import Layout from "./layouts/AkariLayout.vue";
-import { routeComponentLinks } from "./links";
+import { routeComponentLinks, smoothScrollAnchors } from "./links";
 import "./styles/index.css";
 
 const homeModules = import.meta.glob<{ default: Component }>("./components/content/DocsHome.vue", { eager: true });
@@ -68,6 +68,7 @@ export default {
       // choose the GPU topbar transition over the cheaper surface mask.
       void getAkariGpuTier();
       routeComponentLinks(router);
+      smoothScrollAnchors(router);
     }
   },
 } satisfies Theme;
