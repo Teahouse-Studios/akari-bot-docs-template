@@ -3,7 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref, useSlots } from "vue"
 
 import { useOptionalAkariConfig } from "../../composables/useAkariConfig"
 import ModuleAlias from "./ModuleAlias.vue"
-import { paramDocs, usageSegments, type ParamSpec, type UsageSegment } from "./facts"
+import {
+  optionFlagTokens,
+  paramDocs,
+  usageSegments,
+  type ParamSpec,
+  type UsageSegment,
+} from "./facts"
 
 interface CommandOption {
   flag: string
@@ -56,6 +62,18 @@ const documentedParams = computed(() => params.value.filter((param) => param.des
 
 const paramByName = computed(() => new Map(params.value.map((param) => [param.name, param])))
 
+const optionByFlag = computed(() => {
+  const map = new Map<string, CommandOption>()
+  for (const option of props.options) {
+    for (const token of optionFlagTokens(option.flag)) {
+      if (!map.has(token)) {
+        map.set(token, option)
+      }
+    }
+  }
+  return map
+})
+
 const hasParams = computed(() =>
   parsedUsages.value.some((line) => line.some((segment) => segment.kind === "param")),
 )
@@ -75,22 +93,44 @@ const hasOptional = computed(() =>
 
 const active = ref("")
 
-function description(name: string): string {
-  return paramByName.value.get(name)?.description ?? ""
+function isInteractive(
+  segment: UsageSegment,
+): segment is Exclude<UsageSegment, { kind: "text" }> {
+  return segment.kind === "param" || segment.kind === "option"
+}
+
+function segmentKey(segment: Exclude<UsageSegment, { kind: "text" }>): string {
+  return `${segment.kind}:${segment.name}`
+}
+
+function segmentDescription(segment: Exclude<UsageSegment, { kind: "text" }>): string {
+  if (segment.kind === "param") {
+    return paramByName.value.get(segment.name)?.description ?? ""
+  }
+  return optionByFlag.value.get(segment.name)?.desc ?? ""
+}
+
+function segmentMeta(segment: Exclude<UsageSegment, { kind: "text" }>): string {
+  if (segment.kind === "param") {
+    return segment.required ? "必填" : "可选"
+  }
+  return segment.required ? "必填选项" : "可选选项"
 }
 
 function ariaLabel(segment: UsageSegment): string {
-  if (segment.kind !== "param") return ""
-  const detail = description(segment.name)
-  const required = segment.required ? "必填" : "可选"
-  return detail ? `${segment.name}：${detail}，${required}` : `${segment.name}：${required}`
+  if (!isInteractive(segment)) return ""
+  const detail = segmentDescription(segment)
+  const meta = segmentMeta(segment)
+  return detail ? `${segment.name}：${detail}，${meta}` : `${segment.name}：${meta}`
 }
 
 function segmentClass(segment: UsageSegment): Record<string, boolean> {
+  const interactive = isInteractive(segment)
   return {
-    "command-usage__param": segment.kind === "param",
-    "is-active": segment.kind === "param" && active.value === segment.name,
-  };
+    "command-usage__param": interactive,
+    "command-usage__option": segment.kind === "option",
+    "is-active": interactive && active.value === segmentKey(segment),
+  }
 }
 
 const permissionLabels: Record<string, string> = {
@@ -231,7 +271,7 @@ onBeforeUnmount(() => slotObserver?.disconnect())
         <m3e-icon class="command-usage__icon" name="terminal"></m3e-icon>用法：
       </span>
       <span class="command-usage__lines">
-        <code v-for="(line, lineIndex) in parsedUsages" :key="lineIndex" class="command-usage__line"><span v-for="(segment, segmentIndex) in line" :key="segmentIndex" :class="segmentClass(segment)" :tabindex="segment.kind === 'param' ? 0 : undefined" :aria-label="segment.kind === 'param' ? ariaLabel(segment) : undefined" @mouseenter="segment.kind === 'param' && (active = segment.name)" @mouseleave="segment.kind === 'param' && (active = '')" @focus="segment.kind === 'param' && (active = segment.name)" @blur="segment.kind === 'param' && (active = '')">{{ segment.text }}<span v-if="segment.kind === 'param'" class="command-usage__tip" role="tooltip" aria-hidden="true"><span v-if="description(segment.name)" class="command-usage__tip-desc">{{ description(segment.name) }}</span><span class="command-usage__tip-meta">{{ segment.required ? "必填" : "可选" }}</span></span></span></code>
+        <code v-for="(line, lineIndex) in parsedUsages" :key="lineIndex" class="command-usage__line"><span v-for="(segment, segmentIndex) in line" :key="segmentIndex" :class="segmentClass(segment)" :tabindex="isInteractive(segment) ? 0 : undefined" :aria-label="isInteractive(segment) ? ariaLabel(segment) : undefined" @mouseenter="isInteractive(segment) && (active = segmentKey(segment))" @mouseleave="isInteractive(segment) && (active = '')" @focus="isInteractive(segment) && (active = segmentKey(segment))" @blur="isInteractive(segment) && (active = '')">{{ segment.text }}<span v-if="isInteractive(segment)" class="command-usage__tip" role="tooltip" aria-hidden="true"><span v-if="segmentDescription(segment)" class="command-usage__tip-desc">{{ segmentDescription(segment) }}</span><span class="command-usage__tip-meta">{{ segmentMeta(segment) }}</span></span></span></code>
       </span>
     </p>
     <ul v-if="documentedParams.length" class="command-usage__params">

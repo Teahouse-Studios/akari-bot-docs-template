@@ -68,6 +68,23 @@ describe("module fact components", () => {
     expect(html).toContain("尖括号表示必填参数");
   });
 
+  it("CommandUsage 把短选项与长选项渲染为可悬浮提示的标志", async () => {
+    const html = await render(CommandUsage, {
+      usage: "wiki <pagename> [-l <lang>] [--legacy] [-m <module>]",
+      params: ["pagename=页面标题", "lang=语言代码", "module=模块名"],
+      options: [
+        { flag: "-l", desc: "查找该页面的对应语言版本。" },
+        { flag: "--legacy", desc: "强制使用文本模式。" },
+        { flag: "-m <module>", desc: "仅针对指定模块。" },
+      ],
+    });
+    expect(html).toContain("command-usage__param command-usage__option");
+    expect(html).toContain("查找该页面的对应语言版本。");
+    expect(html).toContain("强制使用文本模式。");
+    expect(html).toContain("仅针对指定模块。");
+    expect(html).toContain("可选选项");
+  });
+
   it("CommandUsage 渲染平台限制徽章", async () => {
     const html = await render(CommandUsage, { usage: "about permissions", platforms: "QQBot" });
     expect(html).toContain("meta-badge--platform");

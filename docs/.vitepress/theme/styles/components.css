@@ -1389,6 +1389,12 @@ html.dark .doc-hint--open .doc-hint__trigger {
 }
 
 .doc-hint__tooltip {
+  white-space: normal;
+  text-align: start;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  text-indent: 0;
   --m3e-rich-tooltip-max-width: min(360px, calc(100vw - 24px));
   --m3e-rich-tooltip-shape: var(--md-sys-shape-corner-large, 16px);
   --m3e-rich-tooltip-container-color: var(--md-sys-color-surface-container-highest);
@@ -1402,6 +1408,7 @@ html.dark .doc-hint--open .doc-hint__trigger {
   --m3e-rich-tooltip-subhead-bottom-space: 6px;
   --m3e-rich-tooltip-supporting-text-color: var(--md-sys-color-on-surface-variant);
   --m3e-rich-tooltip-supporting-text-font-size: 13px;
+  --m3e-rich-tooltip-supporting-text-font-weight: 400;
   --m3e-rich-tooltip-supporting-text-line-height: 21px;
   --md-sys-elevation-level3:
     0 3px 12px -2px color-mix(in srgb, var(--md-sys-color-shadow, #000) 14%, transparent),
@@ -1419,6 +1426,7 @@ html.dark .doc-hint__tooltip {
   gap: 6px;
   align-items: center;
   color: var(--md-sys-color-on-surface);
+  white-space: normal;
 }
 
 .doc-hint__title-icon {
@@ -1436,6 +1444,8 @@ html.dark .doc-hint__tooltip {
   flex-direction: column;
   gap: 6px;
   color: var(--md-sys-color-on-surface-variant);
+  white-space: normal;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 

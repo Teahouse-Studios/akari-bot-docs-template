@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { createSSRApp, defineComponent, h, type VNode } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it, vi } from "vitest";
@@ -232,5 +234,21 @@ describe("DocHint", () => {
     const ids = [...html.matchAll(/id="(doc-hint-trigger-[^"]+)"/g)].map((m) => m[1]);
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
+  });
+
+  it("样式隔离祖先容器的 nowrap 与排版属性，防止弹层文本溢出", () => {
+    const css = readFileSync(
+      new URL("../docs/.vitepress/theme/styles/components.css", import.meta.url),
+      "utf-8",
+    );
+    const tooltipBlock = /\.doc-hint__tooltip\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const titleBlock = /\.doc-hint__title\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const bodyBlock = /\.doc-hint__body\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(tooltipBlock).toContain("white-space: normal;");
+    expect(tooltipBlock).toContain("text-align: start;");
+    expect(tooltipBlock).toContain("--m3e-rich-tooltip-supporting-text-font-weight: 400;");
+    expect(titleBlock).toContain("white-space: normal;");
+    expect(bodyBlock).toContain("white-space: normal;");
+    expect(bodyBlock).toContain("text-align: start;");
   });
 });

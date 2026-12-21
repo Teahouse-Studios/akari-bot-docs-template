@@ -2,6 +2,7 @@
 import { computed } from "vue";
 
 import { useAkariConfig } from "../../composables/useAkariConfig";
+import DocHint from "./DocHint.vue";
 import {
   GENERATED_LABEL_PREFIX,
   featureLabelKey,
@@ -9,7 +10,46 @@ import {
   useGeneratedLabels,
 } from "./generated";
 
-const props = defineProps<{ adapter?: string }>();
+type HintKind = "detail" | "tip" | "rule" | "limit";
+interface CapabilityHint {
+  label?: string;
+  kind?: HintKind;
+  text: string;
+}
+type CapabilityNoteInput = string | CapabilityHint;
+
+const props = defineProps<{
+  adapter?: string;
+  notes?: Record<string, CapabilityNoteInput>;
+  hints?: CapabilityNoteInput[];
+}>();
+
+function normalizeHint(input?: CapabilityNoteInput): CapabilityHint | undefined {
+  if (!input) return undefined;
+  if (typeof input === "string") {
+    const text = input.trim();
+    return text ? { kind: "detail", text } : undefined;
+  }
+  const text = input.text?.trim() ?? "";
+  if (!text) return undefined;
+  return {
+    label: input.label,
+    kind: input.kind ?? "detail",
+    text,
+  };
+}
+
+function noteFor(featureKey: string): CapabilityHint | undefined {
+  const notes = props.notes;
+  if (!notes) return undefined;
+  return normalizeHint(notes[featureKey] ?? notes[featureName(featureKey)]);
+}
+
+const tableHints = computed<CapabilityHint[]>(() =>
+  (props.hints ?? [])
+    .map(normalizeHint)
+    .filter((item): item is CapabilityHint => Boolean(item)),
+);
 
 const config = useAkariConfig();
 const { labels, label } = useGeneratedLabels();
@@ -95,12 +135,13 @@ const statuses = computed(() =>
     key,
     name: capabilityName(key),
     status: single.value ? statusOf(single.value, key) : "",
+    note: noteFor(key),
   })),
 );
 </script>
 
 <template>
-  <div class="adapter-capabilities">
+  <div class="adapter-capabilities" :class="{ 'adapter-capabilities--single': Boolean(single) }">
     <p v-if="!rows.length" class="adapter-capabilities__empty">
       {{ label("gen_missing_features") }}
     </p>
@@ -108,13 +149,34 @@ const statuses = computed(() =>
       <thead>
         <tr>
           <th scope="col">{{ label("gen_capability") }}</th>
-          <th scope="col">{{ label("gen_status") }}</th>
+          <th scope="col">
+            <span class="adapter-capabilities__cell">
+              <span>{{ label("gen_status") }}</span>
+              <DocHint
+                v-for="(hint, idx) in tableHints"
+                :key="idx"
+                :kind="hint.kind"
+                :label="hint.label"
+                :text="hint.text"
+              />
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="status in statuses" :key="status.key">
           <td>{{ status.name }}</td>
-          <td>{{ status.status }}</td>
+          <td>
+            <span class="adapter-capabilities__cell">
+              <span>{{ status.status }}</span>
+              <DocHint
+                v-if="status.note"
+                :kind="status.note.kind"
+                :label="status.note.label"
+                :text="status.note.text"
+              />
+            </span>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -144,5 +206,16 @@ const statuses = computed(() =>
 <style scoped>
 .adapter-capabilities__empty {
   color: var(--md-sys-color-on-surface-variant);
+}
+
+.adapter-capabilities__cell {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.adapter-capabilities--single th:last-child,
+.adapter-capabilities--single td:last-child {
+  min-width: 11rem;
 }
 </style>

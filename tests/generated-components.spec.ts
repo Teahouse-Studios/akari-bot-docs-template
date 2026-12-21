@@ -150,6 +150,44 @@ describe("ModuleConfigFields", () => {
     expect(html).toContain("文件位置");
   });
 
+  it("支持通过 notes 与 hints 在说明列渲染角标", async () => {
+    boxes.theme.value = {
+      akari: {
+        generated: {
+          labels,
+          packages: {
+            demo: {
+              facts: {
+                config: [
+                  {
+                    table: "bot_milky",
+                    file: "config/bot_milky.toml",
+                    secret: false,
+                    fields: [{ name: "qq_host", type: "str", default: "", secret: false, comment: "服务地址。" }],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+    const html = await render(ModuleConfigFields, {
+      table: "bot_milky",
+      instance: "milky",
+      notes: {
+        qq_host: { label: "地址规范化", kind: "detail", text: "自动移除末尾斜杠。" },
+      },
+      hints: [
+        { label: "回应表情", kind: "tip", text: "回应表情 ID 参见官方文档。" },
+      ],
+    });
+    expect(html).toContain("module-config-fields__comment-header");
+    expect(html).toContain("回应表情");
+    expect(html).toContain("地址规范化");
+    expect(html).toContain("服务地址。");
+  });
+
   it("缺少表时用文案拼出提示", async () => {
     boxes.theme.value = { akari: { generated: { labels } } };
     const html = await render(ModuleConfigFields, { table: "module_missing" });
@@ -197,6 +235,22 @@ describe("AdapterCapabilities", () => {
     expect(html).toContain(">RSS 推送<");
     expect(html).not.toContain(">音频<");
     expect(html).not.toContain("<code>kook</code>");
+  });
+
+  it("单适配器模式支持通过 notes 与 hints 渲染角标", async () => {
+    boxes.theme.value = { akari: { generated: { labels, packages } } };
+    const html = await render(AdapterCapabilities, {
+      adapter: "kook",
+      notes: {
+        audio: { label: "仅出站", kind: "limit", text: "出站支持发送音频。" },
+        support_image: { label: "图片说明", kind: "detail", text: "支持发送图片。" },
+      },
+      hints: [{ label: "内容审核", kind: "detail", text: "由 `config.enable_dirty_check` 控制。" }],
+    });
+    expect(html).toContain("adapter-capabilities--single");
+    expect(html).toContain("内容审核");
+    expect(html).toContain("仅出站");
+    expect(html).toContain("图片说明");
   });
 
   it("没有能力数据时用文案提示", async () => {

@@ -5,6 +5,7 @@ import {
   configLocationText,
   dataSegments,
   isSecretTableName,
+  optionFlagTokens,
   paramDocs,
   tableNames,
   usageSegments,
@@ -124,6 +125,34 @@ describe("usageSegments", () => {
   it("嵌套方括号内的参数仍为可选", () => {
     const params = usageSegments("[<a> [<b>]]").filter((segment) => segment.kind === "param");
     expect(params.map((segment) => segment.required)).toEqual([false, false]);
+  });
+
+  it("识别短选项与长选项标志，不拆分连字符命令名", () => {
+    expect(usageSegments("wiki <pagename> [-l <lang>]")).toEqual([
+      { kind: "text", text: "wiki " },
+      { kind: "param", text: "<pagename>", name: "pagename", required: true },
+      { kind: "text", text: " [" },
+      { kind: "option", text: "-l", name: "-l", required: false },
+      { kind: "text", text: " " },
+      { kind: "param", text: "<lang>", name: "lang", required: false },
+      { kind: "text", text: "]" },
+    ]);
+    expect(usageSegments("maimai update [--no-cover]")).toEqual([
+      { kind: "text", text: "maimai update [" },
+      { kind: "option", text: "--no-cover", name: "--no-cover", required: false },
+      { kind: "text", text: "]" },
+    ]);
+    expect(usageSegments("chemical-code")).toEqual([
+      { kind: "text", text: "chemical-code" },
+    ]);
+  });
+});
+
+describe("optionFlagTokens", () => {
+  it("提取短选项、带占位符选项与多别名选项标志", () => {
+    expect(optionFlagTokens("-l")).toEqual(["-l"]);
+    expect(optionFlagTokens("-m <module>")).toEqual(["-m"]);
+    expect(optionFlagTokens("-l, --lang <lang>")).toEqual(["-l", "--lang"]);
   });
 });
 

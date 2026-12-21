@@ -179,14 +179,40 @@ export function aliasNames(names?: string | string[]): string[] {
   return tableNames(names);
 }
 
-/** 用法片段：普通文本，或一个参数占位符。 */
+/** 用法片段：普通文本、参数占位符或选项标志。 */
 export type UsageSegment =
   | { kind: "text"; text: string }
-  | { kind: "param"; text: string; name: string; required: boolean };
+  | { kind: "param"; text: string; name: string; required: boolean }
+  | { kind: "option"; text: string; name: string; required: boolean };
+
+const OPTION_FLAG_AT_START = /^-{1,2}[A-Za-z][A-Za-z0-9-]*(?=$|[\s\])|/,=])/;
+const OPTION_FLAG_BOUNDARY = /[\s\[(|/,]/;
+
+/** 提取选项声明中的标志名（例如 `"-m <module>"` -> `["-m"]`、`"-l, --lang"` -> `["-l", "--lang"]`）。 */
+export function optionFlagTokens(flag: string): string[] {
+  const tokens: string[] = [];
+  for (let index = 0; index < flag.length; index += 1) {
+    if (flag[index] !== "-") {
+      continue;
+    }
+    if (index > 0 && !OPTION_FLAG_BOUNDARY.test(flag[index - 1])) {
+      continue;
+    }
+    const match = OPTION_FLAG_AT_START.exec(flag.slice(index));
+    if (!match) {
+      continue;
+    }
+    if (!tokens.includes(match[0])) {
+      tokens.push(match[0]);
+    }
+    index += match[0].length - 1;
+  }
+  return tokens;
+}
 
 /**
- * 解析用法行：`<name>` 为必填参数，`[<name>]` 为可选参数，方括号可嵌套。
- * 方括号本身留在文本片段里，只有尖括号内的名字会成为参数。
+ * 解析用法行：`<name>` 为必填参数，`[<name>]` 为可选参数，方括号可嵌套；
+ * 位于边界后的 `-x` / `--flag` 标志识别为选项片段，方括号本身留在文本片段里。
  */
 export function usageSegments(usage: string): UsageSegment[] {
   const segments: UsageSegment[] = [];
@@ -217,6 +243,15 @@ export function usageSegments(usage: string): UsageSegment[] {
         flush();
         segments.push({ kind: "param", text: usage.slice(index, end + 1), name, required: depth === 0 });
         index = end;
+        continue;
+      }
+    }
+    if (char === "-" && (index === 0 || OPTION_FLAG_BOUNDARY.test(usage[index - 1]))) {
+      const match = OPTION_FLAG_AT_START.exec(usage.slice(index));
+      if (match) {
+        flush();
+        segments.push({ kind: "option", text: match[0], name: match[0], required: depth === 0 });
+        index += match[0].length - 1;
         continue;
       }
     }
