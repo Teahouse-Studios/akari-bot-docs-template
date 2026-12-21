@@ -12,7 +12,6 @@ import CommandUsage from "./components/content/CommandUsage.vue";
 import DocHint from "./components/content/DocHint.vue";
 import ImagePreview from "./components/content/ImagePreview.vue";
 import ModuleAlias from "./components/content/ModuleAlias.vue";
-import ModuleConfig from "./components/content/ModuleConfig.vue";
 import ModuleConfigFields from "./components/content/ModuleConfigFields.vue";
 import ModuleData from "./components/content/ModuleData.vue";
 import ModuleMeta from "./components/content/ModuleMeta.vue";
@@ -53,7 +52,6 @@ export default {
     app.component("CommandUsage", CommandUsage);
     app.component("DocHint", DocHint);
     app.component("ChatExample", ChatExample);
-    app.component("ModuleConfig", ModuleConfig);
     app.component("ModuleConfigFields", ModuleConfigFields);
     app.component("ModuleData", ModuleData);
     app.component("ModuleAlias", ModuleAlias);
@@ -83,7 +81,6 @@ export {
   CommandUsage,
   DocHint,
   ModuleAlias,
-  ModuleConfig,
   ModuleConfigFields,
   ModuleData,
   ModuleMeta,

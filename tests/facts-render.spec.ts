@@ -12,7 +12,6 @@ vi.mock("vitepress", () => ({
 
 import CommandUsage from "../docs/.vitepress/theme/components/content/CommandUsage.vue";
 import ModuleAlias from "../docs/.vitepress/theme/components/content/ModuleAlias.vue";
-import ModuleConfig from "../docs/.vitepress/theme/components/content/ModuleConfig.vue";
 import ModuleData from "../docs/.vitepress/theme/components/content/ModuleData.vue";
 import ModuleMeta from "../docs/.vitepress/theme/components/content/ModuleMeta.vue";
 
@@ -21,30 +20,6 @@ function render(component: Component, props: Record<string, unknown> = {}): Prom
 }
 
 describe("module fact components", () => {
-  it("ModuleConfig 渲染缺少配置项的说明", async () => {
-    const html = await render(ModuleConfig);
-    expect(html).toContain('class="module-fact module-fact--config"');
-    expect(html).toContain("模块没有配置项。");
-  });
-
-  it("ModuleConfig 渲染配置表与配置文件路径", async () => {
-    const html = await render(ModuleConfig, { table: "module_coin" });
-    expect(html).toContain("<code>module_coin</code>");
-    expect(html).toContain("<code>config/global/module_coin.global.toml</code>");
-    expect(html).toContain("<code>config/module_coin.toml</code>");
-  });
-
-  it("ModuleConfig 渲染密钥表与适配器多实例说明", async () => {
-    const html = await render(ModuleConfig, {
-      table: "bot_discord",
-      secret: true,
-      instance: "discord",
-    });
-    expect(html).toContain("<code>bot_discord_secret</code>");
-    expect(html).toContain("<code>akaribot adapter instance add discord &lt;实例 ID&gt;</code>");
-    expect(html).toContain("<code>config/bot_discord-&lt;实例 ID&gt;.toml</code>");
-  });
-
   it("ModuleData 渲染表名与表结构位置", async () => {
     const html = await render(ModuleData, { tables: ["module_a", "module_b"] });
     expect(html).toContain('class="module-fact module-fact--data"');

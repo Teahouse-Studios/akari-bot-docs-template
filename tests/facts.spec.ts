@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  configParagraphs,
-  configSegments,
+  configInstanceText,
+  configLocationText,
   dataSegments,
+  isSecretTableName,
   paramDocs,
   tableNames,
   usageSegments,
@@ -14,51 +15,62 @@ function plain(segments: FactSegment[]): string {
   return segments.map((segment) => ("code" in segment ? segment.code : segment.text)).join("");
 }
 
-describe("configSegments", () => {
-  it("缺少表名时说明没有配置项", () => {
-    expect(plain(configSegments({}))).toBe("模块没有配置项。");
+describe("configLocationText", () => {
+  it("空白表名返回空字符串", () => {
+    expect(configLocationText({ table: "   " })).toBe("");
   });
 
   it("声明公开表时给出全局默认层与用户覆盖层路径", () => {
-    expect(plain(configSegments({ table: "module_coin" }))).toBe(
-      "配置表为 module_coin。只读默认值位于 config/global/module_coin.global.toml，用户覆盖项保存在 config/module_coin.toml 中。",
+    expect(configLocationText({ table: "module_coin" })).toBe(
+      "默认值保存在 `config/global/module_coin.global.toml`。\n修改配置请编辑 `config/module_coin.toml` 中的 `[module_coin]` 配置表。",
     );
   });
 
-  it("同时声明公开表与密钥表时合并输出", () => {
-    expect(plain(configSegments({ table: "bot_discord", secret: true }))).toBe(
-      "配置表为 bot_discord，密钥表为 bot_discord_secret。只读默认值位于 config/global/bot_discord.global.toml，用户覆盖项与密钥保存在 config/bot_discord.toml 中。",
+  it("声明密钥表时按基础名推断文件", () => {
+    expect(isSecretTableName("module_github_secret")).toBe(true);
+    expect(isSecretTableName("secret")).toBe(true);
+    expect(isSecretTableName("module_coin")).toBe(false);
+    expect(configLocationText({ table: "module_github_secret" })).toBe(
+      "填写密钥请编辑 `config/module_github.toml` 中的 `[module_github_secret]` 配置表。",
     );
-  });
-
-  it("仅声明敏感配置表时按基础名推断文件", () => {
-    expect(plain(configSegments({ table: "module_github_secret", file: "config/module_github.toml" }))).toBe(
-      "密钥表为 module_github_secret。只读默认值位于 config/global/module_github.global.toml，密钥保存在 config/module_github.toml 中。",
+    expect(configLocationText({ table: "secret" })).toBe(
+      "填写密钥请编辑 `config/config.toml` 中的 `[secret]` 配置表。",
     );
   });
 
   it("关闭默认层路径并覆盖用户配置文件", () => {
     expect(
-      plain(
-        configSegments({
-          table: "bot_telegram",
-          file: "config/bot_telegram-alt.toml",
-          globalFile: false,
-        }),
-      ),
-    ).toBe("配置表为 bot_telegram，配置文件位于 config/bot_telegram-alt.toml。");
+      configLocationText({
+        table: "bot_telegram",
+        file: "config/bot_telegram-alt.toml",
+        globalFile: false,
+      }),
+    ).toBe("修改配置请编辑 `config/bot_telegram-alt.toml` 中的 `[bot_telegram]` 配置表。");
   });
 
-  it("传入适配器平台名时追加多实例配置段落", () => {
-    const paragraphs = configParagraphs({
-      table: "bot_discord",
-      secret: true,
-      instance: "discord",
-    }).map(plain);
-    expect(paragraphs).toEqual([
-      "配置表为 bot_discord，密钥表为 bot_discord_secret。只读默认值位于 config/global/bot_discord.global.toml，用户覆盖项与密钥保存在 config/bot_discord.toml 中。",
-      "需要运行多个实例时，可执行 akaribot adapter instance add discord <实例 ID> 新增实例。对应配置文件为 config/bot_discord-<实例 ID>.toml，配置表与密钥表分别为 bot_discord-<实例 ID> 与 bot_discord-<实例 ID>_secret。",
-    ]);
+  it("允许自定义默认层与用户层路径", () => {
+    expect(
+      configLocationText({
+        table: "bot_discord",
+        file: "config/custom.toml",
+        globalFile: "config/global/custom.global.toml",
+      }),
+    ).toBe("默认值保存在 `config/global/custom.global.toml`。\n修改配置请编辑 `config/custom.toml` 中的 `[bot_discord]` 配置表。");
+  });
+});
+
+describe("configInstanceText", () => {
+  it("未指定实例平台时返回空字符串", () => {
+    expect(configInstanceText({ table: "bot_discord" })).toBe("");
+  });
+
+  it("传入平台名时生成多实例说明", () => {
+    expect(configInstanceText({ table: "bot_discord", instance: "discord" })).toBe(
+      "需要多个实例时，执行 `akaribot adapter instance add discord <实例 ID>`，会生成独立配置文件 `config/bot_discord-<实例 ID>.toml`。",
+    );
+    expect(configInstanceText({ instance: "telegram" })).toBe(
+      "需要多个实例时，执行 `akaribot adapter instance add telegram <实例 ID>`，会生成独立配置文件 `config/bot_telegram-<实例 ID>.toml`。",
+    );
   });
 });
 

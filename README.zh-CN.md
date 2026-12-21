@@ -57,7 +57,6 @@ source = "file:/path/to/akari-bot-docs-template"
 以下组件已全局注册，所有 Markdown 页面均可直接使用：
 
 - `ModuleMeta`：模块名、别名、能力、权限与平台标记。
-- `ModuleConfig`：配置表与配置文件路径；未声明配置表时说明模块没有配置项。
 - `ModuleData`：模块拥有的数据表与表结构位置；没有表时说明不保存数据。
 - `ModuleAlias`：模块级别名；写在章节标题下，对该节所有命令生效。
 - `NoticeBox`：提示框，类型取 `info`、`tip`、`warning`、`danger`、`example`、`help`。

@@ -16,7 +16,6 @@ vi.mock("vitepress", () => ({
 
 import AdapterCapabilities from "../docs/.vitepress/theme/components/content/AdapterCapabilities.vue";
 import CliCommandOptions from "../docs/.vitepress/theme/components/content/CliCommandOptions.vue";
-import ModuleConfig from "../docs/.vitepress/theme/components/content/ModuleConfig.vue";
 import ModuleConfigFields from "../docs/.vitepress/theme/components/content/ModuleConfigFields.vue";
 import { formatGeneratedLabel } from "../docs/.vitepress/theme/components/content/generated";
 import { provideAkariConfig } from "../docs/.vitepress/theme/composables/useAkariConfig";
@@ -46,8 +45,12 @@ const labels = {
   gen_argument_optional: "可选",
   gen_argument_separator: "、",
   gen_missing_command: "未找到命令 {command} 的生成数据。",
-  gen_config_public_secret:
-    "配置表为 `{table}`，密钥表为 `{secret}`。只读默认值位于 `{global_file}`，用户覆盖项与密钥保存在 `{file}` 中。",
+  gen_config_location: "文件位置",
+  gen_config_public: "默认值保存在 `{global_file}`。\n修改配置请编辑 `{file}` 中的 `[{table}]` 配置表。",
+  gen_config_public_no_global: "修改配置请编辑 `{file}` 中的 `[{table}]` 配置表。",
+  gen_config_secret: "填写密钥请编辑 `{file}` 中的 `[{secret}]` 配置表。",
+  gen_config_instance:
+    "需要多个实例时，执行 `akaribot adapter instance add {instance} <实例 ID>`，会生成独立配置文件 `config/{base}-<实例 ID>.toml`。",
   gen_feature_image: "图片",
   gen_feature_audio: "音频",
   gen_feature_rss: "RSS 推送",
@@ -105,13 +108,46 @@ describe("ModuleConfigFields", () => {
         },
       },
     };
-    const html = await render(ModuleConfigFields, { table: "module_demo" });
+    const html = await render(ModuleConfigFields, { table: "module_demo", instance: "demo" });
+    expect(html).toContain('class="module-config-fields__header"');
+    expect(html).toMatch(/<code class="module-config-fields__table"[^>]*>module_demo<\/code>/);
+    expect(html).toContain("文件位置");
+    expect(html).not.toContain("多实例");
     expect(html).toContain("字段");
     expect(html).toContain("limit");
     expect(html).toContain("必填");
     expect(html).toContain("（敏感）");
     expect(html).toContain("False");
     expect(html).toContain("数量上限。");
+  });
+
+  it("密钥表在表头栏显示敏感徽章", async () => {
+    boxes.theme.value = {
+      akari: {
+        generated: {
+          labels,
+          packages: {
+            demo: {
+              facts: {
+                config: [
+                  {
+                    table: "bot_satori_secret",
+                    file: "config/bot_satori.toml",
+                    secret: true,
+                    fields: [{ name: "satori_token", type: "str", default: "", secret: true, comment: "令牌。" }],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+    const html = await render(ModuleConfigFields, { table: "bot_satori_secret" });
+    expect(html).toContain('class="module-config-fields__secret-badge"');
+    expect(html).toMatch(/<span class="module-config-fields__secret-badge"[^>]*>敏感<\/span>/);
+    expect(html).toMatch(/<code class="module-config-fields__table"[^>]*>bot_satori_secret<\/code>/);
+    expect(html).toContain("文件位置");
   });
 
   it("缺少表时用文案拼出提示", async () => {
@@ -170,16 +206,6 @@ describe("AdapterCapabilities", () => {
   });
 });
 
-describe("ModuleConfig", () => {
-  it("从 generated.labels 读取配置位置文案", async () => {
-    boxes.theme.value = { akari: { generated: { labels } } };
-    const html = await render(ModuleConfig, { table: "bot_satori", secret: true });
-    expect(html).toContain("<code>bot_satori</code>");
-    expect(html).toContain("<code>bot_satori_secret</code>");
-    expect(html).toContain("<code>config/global/bot_satori.global.toml</code>");
-  });
-});
-
 describe("CliCommandOptions", () => {
   it("渲染用法、参数与选项表", async () => {
     boxes.theme.value = {
@@ -218,7 +244,6 @@ describe("CliCommandOptions", () => {
 
 describe("generated components", () => {
   const names = [
-    "ModuleConfig",
     "ModuleData",
     "ModuleAlias",
     "ModuleConfigFields",

@@ -79,7 +79,6 @@ source = "file:/path/to/akari-bot-docs-template"
 The following components are registered globally and are available to every Markdown page:
 
 - `ModuleMeta` — module name, aliases, capabilities, permission and platform badges.
-- `ModuleConfig` — config table and file path, or "the module has no config".
 - `ModuleData` — the tables the package owns and where their models live, or that it stores nothing.
 - `ModuleAlias` — module-level aliases; placed under a section heading, they apply to every command in it.
 - `NoticeBox` — tinted notice with `info`, `tip`, `warning`, `danger`, `example` or `help`.
