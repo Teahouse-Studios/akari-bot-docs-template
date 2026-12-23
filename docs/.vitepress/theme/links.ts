@@ -1,6 +1,6 @@
 import type { Router } from "vitepress";
 
-import { prefersReducedMotion } from "./search/animation";
+import { prefersReducedMotion } from "akari-ui-components/motion";
 
 /** A path VitePress serves as a page: an `.html` file or no extension. */
 export function isPagePath(pathname: string): boolean {

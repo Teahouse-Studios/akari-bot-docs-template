@@ -109,8 +109,8 @@ describe("ModuleConfigFields", () => {
       },
     };
     const html = await render(ModuleConfigFields, { table: "module_demo", instance: "demo" });
-    expect(html).toContain('class="module-config-fields__header"');
-    expect(html).toMatch(/<code class="module-config-fields__table"[^>]*>module_demo<\/code>/);
+    expect(html).toContain('class="akari-config-schema__header"');
+    expect(html).toMatch(/<code class="akari-config-schema__title"[^>]*>module_demo<\/code>/);
     expect(html).toContain("文件位置");
     expect(html).not.toContain("多实例");
     expect(html).toContain("字段");
@@ -144,9 +144,9 @@ describe("ModuleConfigFields", () => {
       },
     };
     const html = await render(ModuleConfigFields, { table: "bot_satori_secret" });
-    expect(html).toContain('class="module-config-fields__secret-badge"');
-    expect(html).toMatch(/<span class="module-config-fields__secret-badge"[^>]*>敏感<\/span>/);
-    expect(html).toMatch(/<code class="module-config-fields__table"[^>]*>bot_satori_secret<\/code>/);
+    expect(html).toContain('class="akari-config-schema__secret-badge"');
+    expect(html).toMatch(/<span class="akari-config-schema__secret-badge"[^>]*>敏感<\/span>/);
+    expect(html).toMatch(/<code class="akari-config-schema__title"[^>]*>bot_satori_secret<\/code>/);
     expect(html).toContain("文件位置");
   });
 
@@ -182,7 +182,7 @@ describe("ModuleConfigFields", () => {
         { label: "回应表情", kind: "tip", text: "回应表情 ID 参见官方文档。" },
       ],
     });
-    expect(html).toContain("module-config-fields__comment-header");
+    expect(html).toContain("akari-config-schema__desc-header");
     expect(html).toContain("回应表情");
     expect(html).toContain("地址规范化");
     expect(html).toContain("服务地址。");
@@ -247,7 +247,7 @@ describe("AdapterCapabilities", () => {
       },
       hints: [{ label: "内容审核", kind: "detail", text: "由 `config.enable_dirty_check` 控制。" }],
     });
-    expect(html).toContain("adapter-capabilities--single");
+    expect(html).toContain("akari-capability-matrix--single");
     expect(html).toContain("内容审核");
     expect(html).toContain("仅出站");
     expect(html).toContain("图片说明");

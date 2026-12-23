@@ -30,29 +30,19 @@
  * the full content width — the same relationship material.io uses between
  * an article heading and its paragraphs.
  */
-.akari-prose :is(p, ul, ol, dl, blockquote, .custom-block) {
+.akari-prose :is(p, ul, ol, dl, blockquote, .custom-block, [data-akari-block="flow"]) {
   max-inline-size: var(--akari-doc-text-measure, 760px);
   margin-inline-start: var(--akari-doc-text-offset, 22px);
-}
-
-/* Components render their own flow content at the full container width. */
-.akari-prose :is(.command-usage, .chat-example) {
-  max-inline-size: var(--akari-doc-text-measure, 760px);
-  margin-inline-start: var(--akari-doc-text-offset, 22px);
-}
-
-.akari-prose .command-usage :is(p, ul, ol) {
-  max-inline-size: none;
-  margin-inline-start: 0;
 }
 
 /* Nested flow content fills its container instead of the article measure. */
-.akari-prose :is(li, blockquote, .custom-block, .notice-box, .chat-example, .akari-pixel-preview, td, th) :is(
+.akari-prose :is(li, blockquote, .custom-block, .notice-box, .chat-example, .akari-pixel-preview, td, th, [data-akari-block="flow"]) :is(
   p,
   ul,
   ol,
   dl,
-  blockquote
+  blockquote,
+  [data-akari-block="flow"]
 ) {
   max-inline-size: none;
   margin-inline-start: 0;
@@ -77,11 +67,9 @@
   border-radius: 4px;
 }
 
-/* Form-field controls rely on m3e-form-field's own Material focus outline. */
-.akari-prose m3e-form-field :is(input, textarea, select, m3e-select):focus,
-.akari-prose m3e-form-field :is(input, textarea, select, m3e-select):focus-visible {
+.akari-prose m3e-form-field:focus-visible,
+.akari-prose m3e-form-field :focus-visible {
   outline: none;
-  border-radius: 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -761,10 +749,9 @@ m3e-theme[scheme="dark"] .akari-prose .shiki span {
  * ---------------------------------------------------------------------- */
 
 .akari-prose blockquote {
-  margin: 16px 0 24px;
-  padding: 18px 24px;
-  border: none;
-  border-radius: var(--md-sys-shape-corner-extra-large, 24px);
+  margin-block: 16px 24px;
+  padding: 16px 20px;
+  border-radius: var(--md-sys-shape-corner-large-increased, 20px);
   background-color: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface-variant);
 }

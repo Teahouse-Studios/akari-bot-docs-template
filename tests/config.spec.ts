@@ -267,3 +267,13 @@ describe("resolveAkariConfig toc and footer", () => {
     ).toEqual([{ title: "资源", items: [github] }]);
   });
 });
+
+describe("resolveAkariConfig loadingBar", () => {
+  it("is on unless the config turns it off", () => {
+    expect(resolveAkariConfig().loadingBar).toEqual({ enabled: true });
+    expect(
+      resolveAkariConfig({ akari: { loadingBar: { enabled: false } } })
+        .loadingBar,
+    ).toEqual({ enabled: false });
+  });
+});

@@ -1,7 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 import { useData } from "vitepress";
 
-import { resolveHero, type ResolvedHero } from "../hero";
+import { resolveHero, type ResolvedHero } from "akari-ui-components/reading";
 
 /** The current page's hero, or null when its frontmatter sets none. */
 export function useHero(): ComputedRef<ResolvedHero | null> {

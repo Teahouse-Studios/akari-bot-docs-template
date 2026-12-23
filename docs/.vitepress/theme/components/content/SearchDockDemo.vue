@@ -11,7 +11,7 @@ import type {
   AkariSearchDockVariant,
 } from "../../types";
 import { useAkariI18n } from "../../composables/useI18n";
-import SearchDock from "../../search/components/SearchDock.vue";
+import { SearchDock } from "akari-ui-components/search";
 
 const { t } = useAkariI18n();
 

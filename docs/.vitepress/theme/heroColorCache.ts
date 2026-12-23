@@ -1,5 +1,5 @@
-import type { ResolvedHero } from "./hero";
-import type { AkariResolvedScheme } from "./scheme";
+import type { ResolvedHero } from "akari-ui-components/reading";
+import type { AkariResolvedScheme } from "akari-ui-components/settings";
 
 // Longest side the image is scaled to before its pixels are read, as
 // Material's own image extraction does: enough to find the dominant colors,

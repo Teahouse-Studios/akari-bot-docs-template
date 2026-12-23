@@ -1,6 +1,9 @@
+import {
+  createMorphDialog,
+  type AkariMorphDialogApi,
+} from "akari-ui-components/motion";
+import { useRoute } from "vitepress";
 import { inject, provide, type InjectionKey } from "vue";
-
-import { createMorphDialog, type AkariMorphDialogApi } from "./useMorphDialog";
 
 export type AkariLocaleDialogApi = AkariMorphDialogApi;
 
@@ -9,7 +12,8 @@ const localeDialogKey: InjectionKey<AkariLocaleDialogApi> =
 
 /** State of the language dialog, shared by every language button. */
 export function provideAkariLocaleDialog(): AkariLocaleDialogApi {
-  const api = createMorphDialog();
+  const route = useRoute();
+  const api = createMorphDialog({ watchSource: () => route.path });
   provide(localeDialogKey, api);
   return api;
 }

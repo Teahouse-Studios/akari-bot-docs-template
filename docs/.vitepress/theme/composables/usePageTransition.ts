@@ -2,14 +2,19 @@ import { onUnmounted, type Ref } from "vue";
 import { onContentUpdated, useRoute, useRouter } from "vitepress";
 
 /**
- * Settles once the element's fade (its opacity transition, or its
- * children's when only they fade) ends. A lift still running from an
+ * Settles once the active transition's opacity fade ends (the children's in
+ * axis mode, or the surface's own otherwise). A lift still running from an
  * interrupted fade-in is not waited for: it happens at zero opacity, where
  * it cannot be seen.
  */
-function fadeSettled(element: HTMLElement): Promise<void> {
-  const fades = [element, ...element.children]
-    .flatMap((node) => node.getAnimations())
+function fadeSettled(element: HTMLElement, axisMode: boolean): Promise<void> {
+  if (typeof CSSTransition === "undefined") return Promise.resolve();
+
+  const targets = axisMode ? Array.from(element.children) : [element];
+  const fades = targets
+    .flatMap((node) =>
+      typeof node.getAnimations === "function" ? node.getAnimations() : [],
+    )
     .filter(
       (animation) =>
         animation instanceof CSSTransition &&
@@ -56,48 +61,71 @@ export function usePageTransition(
   const previousAfterLoad = router.onAfterPageLoad;
 
   let generation = 0;
-  let layerFrame = 0;
+  let activeDirection = 0;
+  let nextDirection = 0;
+  let enterFrame: number | null = null;
+  let fallbackFrame: number | null = null;
   let leaving: Promise<void> = Promise.resolve();
   // Path of the latest page load until it is on screen.
   let target: string | null = null;
 
-  /**
-   * Teleported vine canvases sit outside the page surface, so mirror the
-   * surface's current opacity and translation onto them while it moves.
-   * Without this they keep their old screen position and stay fully opaque
-   * during the entering fade.
-   */
-  function trackPageLayer(surface: HTMLElement): void {
-    cancelAnimationFrame(layerFrame);
-    const startedAt = performance.now();
-    const tick = (): void => {
-      const style = getComputedStyle(surface);
-      const root = document.documentElement;
-      root.style.setProperty("--akari-page-opacity", style.opacity);
-      let x = 0;
-      let y = 0;
-      if (style.transform && style.transform !== "none") {
-        const matrix = new DOMMatrixReadOnly(style.transform);
-        x = matrix.m41;
-        y = matrix.m42;
-      }
-      root.style.setProperty("--akari-page-translate-x", `${x}px`);
-      root.style.setProperty("--akari-page-translate-y", `${y}px`);
-      if (performance.now() - startedAt < 900) {
-        layerFrame = requestAnimationFrame(tick);
-      }
-    };
-    tick();
+  function applyAxis(surface: HTMLElement | null, dir: number): void {
+    activeDirection = dir;
+    if (!surface) return;
+    if (dir > 0) {
+      surface.setAttribute("data-axis", "forward");
+    } else if (dir < 0) {
+      surface.setAttribute("data-axis", "backward");
+    } else {
+      surface.removeAttribute("data-axis");
+    }
+  }
+
+  function cancelFrames(): void {
+    if (enterFrame !== null) {
+      cancelAnimationFrame(enterFrame);
+      enterFrame = null;
+    }
+    if (fallbackFrame !== null) {
+      cancelAnimationFrame(fallbackFrame);
+      fallbackFrame = null;
+    }
+  }
+
+  function publishTransitionVars(
+    opacity: string,
+    x: string,
+    y: string,
+  ): void {
+    if (typeof document === "undefined") return;
+    const style = document.documentElement.style;
+    style.setProperty("--akari-ui-page-opacity", opacity);
+    style.setProperty("--akari-ui-page-translate-x", x);
+    style.setProperty("--akari-ui-page-translate-y", y);
+  }
+
+  function clearTransitionVars(): void {
+    if (typeof document === "undefined") return;
+    const style = document.documentElement.style;
+    style.removeProperty("--akari-ui-page-opacity");
+    style.removeProperty("--akari-ui-page-translate-x");
+    style.removeProperty("--akari-ui-page-translate-y");
   }
 
   function leave(): Promise<void> {
     const surface = element.value;
     if (!surface) return Promise.resolve();
 
+    cancelFrames();
     surface.classList.remove("is-entering");
     surface.classList.add("is-leaving");
-    trackPageLayer(surface);
-    return fadeSettled(surface);
+    if (activeDirection !== 0) {
+      const shift = activeDirection * (surface.dir === "rtl" ? -30 : 30);
+      publishTransitionVars("0", `${-shift}px`, "0px");
+    } else {
+      publishTransitionVars("0", "0px", "0px");
+    }
+    return fadeSettled(surface, activeDirection !== 0);
   }
 
   function enter(): void {
@@ -105,15 +133,25 @@ export function usePageTransition(
     if (!surface?.classList.contains("is-leaving")) return;
     if (target !== null && route.path !== target) return;
 
+    cancelFrames();
     target = null;
+    applyAxis(surface, nextDirection);
     const current = generation;
+    const shift = activeDirection * (surface.dir === "rtl" ? -30 : 30);
     surface.classList.replace("is-leaving", "is-entering");
+    publishTransitionVars(
+      "0",
+      `${activeDirection !== 0 ? shift : 0}px`,
+      activeDirection !== 0 ? "0px" : "16px",
+    );
     // Commit the lowered, transparent start state before releasing it.
     void surface.getBoundingClientRect();
-    requestAnimationFrame(() => {
-      if (current !== generation) return;
-      surface.classList.remove("is-entering");
-      trackPageLayer(surface);
+    enterFrame = requestAnimationFrame(() => {
+      enterFrame = null;
+      if (current === generation) {
+        surface.classList.remove("is-entering");
+        publishTransitionVars("1", "0px", "0px");
+      }
     });
   }
 
@@ -122,32 +160,59 @@ export function usePageTransition(
 
     generation += 1;
     target = loadPath(href);
-    const direction = axis?.(route.path, target) ?? 0;
-    if (direction) {
-      element.value?.setAttribute(
-        "data-axis",
-        direction > 0 ? "forward" : "backward",
-      );
+    const requestedDirection = axis?.(route.path, target) ?? 0;
+    const surface = element.value;
+
+    if (surface) {
+      const hasAxis = surface.hasAttribute("data-axis");
+      const leavingOrEntering =
+        surface.classList.contains("is-leaving") ||
+        surface.classList.contains("is-entering");
+
+      if (leavingOrEntering && hasAxis && requestedDirection === 0) {
+        // Keep current data-axis while leaving; clear it at opacity: 0 on enter.
+        nextDirection = 0;
+      } else if (leavingOrEntering && !hasAxis && requestedDirection !== 0) {
+        // Surface is already fading out / hidden; keep surface mode so it does not flash to opacity 1.
+        activeDirection = 0;
+        nextDirection = 0;
+      } else {
+        applyAxis(surface, requestedDirection);
+        nextDirection = requestedDirection;
+      }
     } else {
-      element.value?.removeAttribute("data-axis");
+      activeDirection = requestedDirection;
+      nextDirection = requestedDirection;
     }
+
     leaving = leave();
   };
 
   router.onAfterPageLoad = async (href) => {
+    const current = generation;
     await previousAfterLoad?.(href);
     await leaving;
 
     // The route commits right after this hook and the new content reports
     // itself through onContentUpdated. Reloading the page already on screen
     // renders nothing new, so the next frame reveals it as well.
-    if (loadPath(href) === target) requestAnimationFrame(enter);
+    if (current === generation && loadPath(href) === target) {
+      if (fallbackFrame !== null) {
+        cancelAnimationFrame(fallbackFrame);
+        fallbackFrame = null;
+      }
+      fallbackFrame = requestAnimationFrame(() => {
+        fallbackFrame = null;
+        if (current === generation) enter();
+      });
+    }
   };
 
   onContentUpdated(enter);
 
   onUnmounted(() => {
-    cancelAnimationFrame(layerFrame);
+    cancelFrames();
+    clearTransitionVars();
     router.onBeforePageLoad = previousBeforeLoad;
     router.onAfterPageLoad = previousAfterLoad;
   });

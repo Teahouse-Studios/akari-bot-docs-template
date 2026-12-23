@@ -4,8 +4,8 @@ import { ref } from "vue";
 import { useAkariI18n } from "../../composables/useI18n";
 import { usePageHref } from "../../composables/usePageHref";
 import { useAkariSettings } from "../../composables/useSettings";
-import { useTabIndicator } from "../../composables/useTabIndicator";
-import { useTabScroll } from "../../composables/useTabScroll";
+import { useTabIndicator } from "akari-ui-components/motion";
+import { useTabScroll } from "akari-ui-components/core";
 import { useAkariTabs } from "../../composables/useTabs";
 import { useTabsDock } from "../../composables/useTabsDock";
 

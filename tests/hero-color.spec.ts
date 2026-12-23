@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ResolvedHero } from "../docs/.vitepress/theme/hero";
+import type { ResolvedHero } from "akari-ui-components/reading";
 import { sourceColorFromPixels } from "../docs/.vitepress/theme/heroColor";
 import {
   heroColorKey,

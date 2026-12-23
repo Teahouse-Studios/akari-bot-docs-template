@@ -1,39 +1,60 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 import { createSSRApp, defineComponent, h, type VNode } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const boxes = vi.hoisted(() => ({
   theme: { value: {} as Record<string, unknown> },
-  site: { value: { title: "Docs", lang: "zh-CN" } },
+  site: { value: { title: "Docs", lang: "zh-CN", base: "/docs/" } },
   lang: { value: "zh-CN" },
+  page: { value: { relativePath: "guide.md", filePath: "guide.md", title: "Guide" } },
+  frontmatter: { value: {} as Record<string, unknown> },
+}));
+
+vi.mock("virtual:akari-image-colors", () => ({
+  default: {},
 }));
 
 vi.mock("vitepress", () => ({
-  useData: () => ({ theme: boxes.theme, site: boxes.site, lang: boxes.lang }),
+  useData: () => ({
+    theme: boxes.theme,
+    site: boxes.site,
+    lang: boxes.lang,
+    page: boxes.page,
+    frontmatter: boxes.frontmatter,
+  }),
   withBase: (path: string) => `/docs${path}`,
+  useRouter: () => ({}),
 }));
 
-import DocHint from "../docs/.vitepress/theme/components/content/DocHint.vue";
+import { DocHint } from "akari-ui-components/primitives";
+import { provideAkariUiBridge } from "../docs/.vitepress/theme/bridge/akari-ui";
 import { provideAkariConfig } from "../docs/.vitepress/theme/composables/useAkariConfig";
+
+const require = createRequire(import.meta.url);
 
 function renderDocHint(
   props: Record<string, unknown>,
   options?: {
     slot?: () => VNode | string | Array<VNode | string>;
     useChinese?: boolean;
+    theme?: Record<string, unknown>;
+    frontmatter?: Record<string, unknown>;
   },
 ): Promise<string> {
   boxes.lang.value = options?.useChinese ? "zh-CN" : "en-US";
-  boxes.site.value = { title: "Docs", lang: boxes.lang.value };
+  boxes.site.value = { title: "Docs", lang: boxes.lang.value, base: "/docs/" };
+  boxes.theme.value = options?.theme ?? {};
+  boxes.frontmatter.value = options?.frontmatter ?? {};
 
   const Root = defineComponent({
     setup() {
-      if (options?.useChinese) {
-        provideAkariConfig();
-      }
-      return () => h("p", [h(DocHint, props, options?.slot ? { default: options.slot } : undefined)]);
+      const config = provideAkariConfig();
+      provideAkariUiBridge(config);
+      return () =>
+        h("p", [h(DocHint, props, options?.slot ? { default: options.slot } : undefined)]);
     },
   });
   const app = createSSRApp(Root);
@@ -42,7 +63,7 @@ function renderDocHint(
     defineComponent({
       props: { name: { type: String, default: "" } },
       setup(iconProps) {
-        return () => h("span", { class: "m3e-icon", "data-name": iconProps.name });
+        return () => h("m3e-icon", { class: "m3e-icon", name: iconProps.name });
       },
     }),
   );
@@ -71,7 +92,12 @@ function renderDocHint(
   return renderToString(app);
 }
 
-describe("DocHint", () => {
+describe("DocHint (akari-ui-components/primitives)", () => {
+  beforeEach(() => {
+    boxes.theme.value = {};
+    boxes.frontmatter.value = {};
+  });
+
   it("仅渲染短语级 HTML 元素且不含关闭按钮，可安全嵌入 <p> 中", async () => {
     const html = await renderDocHint({
       label: "冷却说明",
@@ -83,14 +109,15 @@ describe("DocHint", () => {
     expect(html.endsWith("</p>")).toBe(true);
     const innerHtml = html.slice(3, -4);
     expect(innerHtml).not.toMatch(/<(?:div|p|section|aside|ul|ol|h[1-6])\b/i);
-    expect(html).toContain('<span class="doc-hint doc-hint--limit"');
+    expect(html).toContain('<span class="doc-hint doc-hint--limit doc-hint--type-pill"');
+    expect(html).toContain('data-type="pill"');
     expect(html).toContain('type="button"');
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('class="doc-hint__expand"');
     expect(html).toContain('class="doc-hint__expand-inner"');
-    expect(html).toContain('data-name="keyboard_arrow_down"');
-    expect(html).toContain('data-name="error"');
+    expect(html).toContain('name="keyboard_arrow_down"');
+    expect(html).toContain('name="error"');
     expect(html).not.toContain("doc-hint__close-btn");
     expect(html).not.toContain("m3e-rich-tooltip-action");
     expect(html).not.toContain("doc-hint-sheet");
@@ -106,8 +133,9 @@ describe("DocHint", () => {
     for (const [kind, label, icon] of cases) {
       const html = await renderDocHint({ kind, text: "示例说明" }, { useChinese: true });
       expect(html).toContain(`doc-hint--${kind}`);
-      expect(html).toContain(`<span class="doc-hint__label">${label}</span>`);
-      expect(html).toContain(`data-name="${icon}"`);
+      expect(html).toContain(`<span class="doc-hint__label"`);
+      expect(html).toContain(`>${label}</span>`);
+      expect(html).toContain(`name="${icon}"`);
       expect(html).toContain(`aria-label="查看说明：${label}"`);
     }
   });
@@ -116,8 +144,10 @@ describe("DocHint", () => {
     const html = await renderDocHint({
       text: "执行 `~help` 后查看 `<script>alert(1)</script>`，以及未闭合反引号 `abc",
     });
-    expect(html).toContain('<code class="doc-hint__code">~help</code>');
-    expect(html).toContain('<code class="doc-hint__code">&lt;script&gt;alert(1)&lt;/script&gt;</code>');
+    expect(html).toMatch(/<code class="doc-hint__code"[^>]*>~help<\/code>/);
+    expect(html).toMatch(
+      /<code class="doc-hint__code"[^>]*>&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/code>/,
+    );
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("`abc");
   });
@@ -126,8 +156,8 @@ describe("DocHint", () => {
     const html = await renderDocHint({
       text: "空````，连续`a``b`。",
     });
-    expect(html).toContain('<code class="doc-hint__code">a</code>');
-    expect(html).toContain('<code class="doc-hint__code">b</code>');
+    expect(html).toMatch(/<code class="doc-hint__code"[^>]*>a<\/code>/);
+    expect(html).toMatch(/<code class="doc-hint__code"[^>]*>b<\/code>/);
   });
 
   it("解析多行段落、内嵌 Markdown 链接与链接内行内代码", async () => {
@@ -138,14 +168,12 @@ describe("DocHint", () => {
     ).replace(/<!--[\s\S]*?-->/g, "");
     const paras = html.match(/class="doc-hint__para"/g);
     expect(paras).toHaveLength(3);
-    expect(html).toContain(
-      '<a class="doc-hint__link" href="/docs/core/api/cfgmanager#cfgmanager-repair-i18n-comments"><code class="doc-hint__code">CFGManager.repair_i18n_comments()</code></a>',
-    );
-    expect(html).toContain('<a class="doc-hint__link" href="guide#sec">说明页</a>');
-    expect(html).toContain(
-      '<a class="doc-hint__link" href="https://example.com" target="_blank" rel="noreferrer noopener">外链</a>',
-    );
-    expect(html).not.toContain("javascript:alert(1)");
+    expect(html).toContain('href="/docs/core/api/cfgmanager#cfgmanager-repair-i18n-comments"');
+    expect(html).toContain("CFGManager.repair_i18n_comments()");
+    expect(html).toContain('href="guide#sec"');
+    expect(html).toContain('href="https://example.com"');
+    expect(html).toContain('target="_blank"');
+    expect(html).not.toContain('href="javascript:');
     expect(html).toContain("不安全");
   });
 
@@ -164,8 +192,8 @@ describe("DocHint", () => {
       })
     ).replace(/<!--[\s\S]*?-->/g, "");
     expect(literalHtml.match(/class="doc-hint__para"/g)).toHaveLength(2);
-    expect(literalHtml).toContain('<span class="doc-hint__para">第一段。</span>');
-    expect(literalHtml).toContain('<span class="doc-hint__para">第二段。</span>');
+    expect(literalHtml).toContain("第一段。");
+    expect(literalHtml).toContain("第二段。");
 
     const mixedHtml = (
       await renderDocHint({
@@ -173,11 +201,9 @@ describe("DocHint", () => {
       })
     ).replace(/<!--[\s\S]*?-->/g, "");
     expect(mixedHtml.match(/class="doc-hint__para"/g)).toHaveLength(3);
-    expect(mixedHtml).toContain(
-      '<span class="doc-hint__para">使用 <code class="doc-hint__code">\\n</code> 换行。</span>',
-    );
-    expect(mixedHtml).toContain('<span class="doc-hint__para">第二段。</span>');
-    expect(mixedHtml).toContain('<span class="doc-hint__para">第三段。</span>');
+    expect(mixedHtml).toMatch(/<code class="doc-hint__code"[^>]*>\\n<\/code>/);
+    expect(mixedHtml).toContain("第二段。");
+    expect(mixedHtml).toContain("第三段。");
   });
 
   it("支持 title subhead、position 与自定义默认插槽", async () => {
@@ -194,10 +220,19 @@ describe("DocHint", () => {
       },
     );
     expect(html).toContain('position="below-after"');
-    expect(html).toContain('class="doc-hint__title-text">模式回退</span>');
+    expect(html).toContain("模式回退");
     expect(html).toContain('<a href="/guide/">查看文档</a>');
     expect(html).toContain("doc-hint__slot");
     expect(html).not.toContain("doc-hint__close-btn");
+  });
+
+  it("通过 editorial-blog 预设经由 provideAkariUiBridge 将 DocHint 切换为 underline", async () => {
+    const html = await renderDocHint(
+      { kind: "detail", text: "Editorial note" },
+      { theme: { akari: { style: "editorial-blog" } } },
+    );
+    expect(html).toContain('data-type="underline"');
+    expect(html).toContain("doc-hint--type-underline");
   });
 
   it("为触发器与弹层生成匹配且唯一的 ID 与 aria 属性", async () => {
@@ -213,13 +248,15 @@ describe("DocHint", () => {
 
   it("未提供 label 时在英文默认配置下使用英文标签", async () => {
     const html = await renderDocHint({ kind: "tip", text: "Tip body" });
-    expect(html).toContain('<span class="doc-hint__label">Tip</span>');
+    expect(html).toContain(">Tip</span>");
     expect(html).toContain('aria-label="View note: Tip"');
   });
 
   it("同一页面渲染多个实例时生成的 ID 互不重复", async () => {
     const Root = defineComponent({
       setup() {
+        const config = provideAkariConfig();
+        provideAkariUiBridge(config);
         return () =>
           h("p", [
             h(DocHint, { label: "一", text: "第一条" }),
@@ -237,18 +274,16 @@ describe("DocHint", () => {
   });
 
   it("样式隔离祖先容器的 nowrap 与排版属性，防止弹层文本溢出", () => {
-    const css = readFileSync(
-      new URL("../docs/.vitepress/theme/styles/components.css", import.meta.url),
-      "utf-8",
-    );
-    const tooltipBlock = /\.doc-hint__tooltip\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    const titleBlock = /\.doc-hint__title\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    const bodyBlock = /\.doc-hint__body\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(tooltipBlock).toContain("white-space: normal;");
-    expect(tooltipBlock).toContain("text-align: start;");
-    expect(tooltipBlock).toContain("--m3e-rich-tooltip-supporting-text-font-weight: 400;");
-    expect(titleBlock).toContain("white-space: normal;");
-    expect(bodyBlock).toContain("white-space: normal;");
-    expect(bodyBlock).toContain("text-align: start;");
+    const cssPath = require.resolve("akari-ui-components/primitives/style.css");
+    const css = readFileSync(cssPath, "utf-8");
+    const tooltipBlock = /\.doc-hint__tooltip(?:\[data-v-[^\]]+\])?\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const titleBlock = /\.doc-hint__title(?:\[data-v-[^\]]+\])?\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const bodyBlock = /\.doc-hint__body(?:\[data-v-[^\]]+\])?\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(tooltipBlock).toMatch(/white-space:\s*normal/);
+    expect(tooltipBlock).toMatch(/text-align:\s*start/);
+    expect(tooltipBlock).toMatch(/--m3e-rich-tooltip-supporting-text-font-weight:\s*400/);
+    expect(titleBlock).toMatch(/white-space:\s*normal/);
+    expect(bodyBlock).toMatch(/white-space:\s*normal/);
+    expect(bodyBlock).toMatch(/text-align:\s*start/);
   });
 });

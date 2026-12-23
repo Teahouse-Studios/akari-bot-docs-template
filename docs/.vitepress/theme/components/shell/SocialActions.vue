@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AkariSocialLink } from "../../types";
-import SocialIcon from "./SocialIcon.vue";
+import { SocialIcon } from "akari-ui-components/primitives";
 
 withDefaults(
   defineProps<{

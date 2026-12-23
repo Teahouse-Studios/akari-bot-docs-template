@@ -11,15 +11,14 @@ import { onContentUpdated, useRoute } from "vitepress";
 import { AKARI_CONTENT_ID } from "../constants";
 import {
   getSearchMotionPreset,
-  prefersReducedMotion,
-} from "../search/animation";
-import {
+  M3_SPATIAL_SPRINGS,
   parseColor,
+  prefersReducedMotion,
   springAt,
   springSettle,
   type Rgba,
   type Spring,
-} from "../tween";
+} from "akari-ui-components/motion";
 import type { AkariMotionScheme } from "../types";
 import type { AkariTabsApi } from "./useTabs";
 
@@ -35,16 +34,6 @@ const DOCK_AHEAD = 24;
  * would dock at the top of the page, before the reader scrolls at all.
  */
 const DOCK_SCROLL = 8;
-
-/**
- * The flight's springs: M3's default spatial spring of each motion scheme,
- * as for a sheet or a menu. Released from rest, they start gently and, the
- * expressive one, settle with a slight overshoot.
- */
-const SPATIAL: Record<AkariMotionScheme, Spring> = {
-  expressive: { dampingRatio: 0.8, stiffness: 380 },
-  standard: { dampingRatio: 0.9, stiffness: 700 },
-};
 
 interface Box {
   left: number;
@@ -316,7 +305,7 @@ export function useTabsDock(
     tabs.docked.value = toDocked;
     tabs.flying.value = true;
 
-    const spring = SPATIAL[motion()];
+    const spring = M3_SPATIAL_SPRINGS[motion()];
     const settle = springSettle(spring) * 1000;
     const target = toDocked ? dockedBar : pageBar;
     const start = performance.now();

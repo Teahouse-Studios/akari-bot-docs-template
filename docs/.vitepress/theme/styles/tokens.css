@@ -152,6 +152,16 @@
     Canvas
   );
   --akari-doc-page-foreground: var(--md-sys-color-on-surface, CanvasText);
+
+  /* Aliases consumed by akari-ui-components/{primitives,reading,settings}. */
+  --akari-ui-gap: var(--akari-doc-gap);
+  --akari-ui-surface-radius: var(--akari-doc-radius);
+  --akari-ui-surface-padding: var(--akari-doc-padding);
+  --akari-ui-toc-offset: var(--akari-doc-toc-offset);
+  --akari-ui-app-bar-height: var(--akari-doc-app-bar-height);
+  --akari-ui-hero-inset: var(--akari-doc-hero-inset, 8px);
+  --akari-ui-elevation-level1: var(--akari-doc-elevation-level1);
+  --akari-ui-elevation-level2: var(--akari-doc-elevation-level2);
 }
 
 /*

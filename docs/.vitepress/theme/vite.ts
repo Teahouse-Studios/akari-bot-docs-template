@@ -34,7 +34,15 @@ function mediaColorsPlugin(): AkariMediaColorsPlugin {
 }
 
 export function akariVitePlugins(): Plugin[] {
-  return [mediaColorsPlugin()];
+  return [
+    mediaColorsPlugin(),
+    {
+      name: "akari-ui-ssr",
+      config: () => ({
+        ssr: { noExternal: ["akari-ui-components"] },
+      }),
+    },
+  ];
 }
 
 /** The palette of the site's boot screen, derived from the theme seed. */

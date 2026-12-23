@@ -8,7 +8,7 @@ import {
   fullClipPath,
   getSearchMotionPreset,
   insetClipPath,
-} from "../docs/.vitepress/theme/search/animation";
+} from "akari-ui-components/motion";
 import {
   buildHttpRequest,
   createSearchBackend,
@@ -17,7 +17,7 @@ import {
   normalizeSearchResults,
   resolveSearchEndpoint,
 } from "../docs/.vitepress/theme/search/backends";
-import { splitHighlight } from "../docs/.vitepress/theme/search/highlight";
+import { splitHighlight } from "akari-ui-components/search";
 import {
   LOCAL_SEARCH_OPTIONS,
   searchLocal,
@@ -32,7 +32,7 @@ import {
   searchDockHasRoom,
   searchDockSize,
   supportsSearchDockAnchor,
-} from "../docs/.vitepress/theme/search/dock";
+} from "akari-ui-components/search";
 
 // An index as VitePress builds it: one document per section, the page's
 // title as the first section's.

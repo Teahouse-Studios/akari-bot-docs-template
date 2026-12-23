@@ -1,32 +1,13 @@
 /*
- * The page's hidden pattern. One of five tiles, drawn at random each time
- * content loads (or named by the page's hero), set on the surface as
- * `data-pattern` and taken up by every surface that carries a background:
- * the hero's two cards and, in the article, code blocks, tables, custom
- * blocks, quotes and demo surfaces. At rest the pattern is barely there,
- * strongest in one corner; the pointer on such a surface lights it up: a
- * faint glow of the primary colour and the pattern a little clearer
- * around it, both falling off in steps and easing in and out. The surface
- * stacks on its own, so all of it sits below its content.
- */
-/*
- * How strong the light is at its centre, for every patterned surface: the
- * primary colour's share in the glow, and the ink of the pattern it brings
- * out. Both fall off from there in steps.
+ * Page-level pattern hooks for `.akari-prose` surfaces.
+ * Shared `@property` definitions, `@keyframes akari-pattern-in`, and hero
+ * pattern layers live in `akari-ui-components/primitives/style.css`.
  */
 .akari-doc[data-pattern] {
   --akari-pattern-glow: 4%;
   --akari-pattern-spot: 0.1;
 }
 
-/*
- * The tiles. Each is set on the layers that draw it (the hero's pattern
- * layers and the article surfaces' ::before) rather than on the surface: a
- * new pattern is drawn each time content loads, and a custom property
- * changing on the surface would restyle everything in it.
- */
-
-.akari-doc[data-pattern="dots"] :is(.akari-doc-hero__pattern, .akari-doc-hero__focus),
 .akari-doc[data-pattern="dots"] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,
@@ -39,7 +20,6 @@
   --akari-pattern-size: 18px;
 }
 
-.akari-doc[data-pattern="grid"] :is(.akari-doc-hero__pattern, .akari-doc-hero__focus),
 .akari-doc[data-pattern="grid"] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,
@@ -52,7 +32,6 @@
   --akari-pattern-size: 24px;
 }
 
-.akari-doc[data-pattern="plus"] :is(.akari-doc-hero__pattern, .akari-doc-hero__focus),
 .akari-doc[data-pattern="plus"] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,
@@ -65,7 +44,6 @@
   --akari-pattern-size: 28px;
 }
 
-.akari-doc[data-pattern="diagonal"] :is(.akari-doc-hero__pattern, .akari-doc-hero__focus),
 .akari-doc[data-pattern="diagonal"] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,
@@ -78,7 +56,6 @@
   --akari-pattern-size: 14px;
 }
 
-.akari-doc[data-pattern="waves"] :is(.akari-doc-hero__pattern, .akari-doc-hero__focus),
 .akari-doc[data-pattern="waves"] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,
@@ -89,31 +66,6 @@
   )::before {
   --akari-pattern-tile: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='32'%20height='16'%20fill='none'%20stroke='black'%20stroke-linecap='round'%3E%3Cpath%20d='M0%208q4-5%208%200t8%200%208%200%208%200'/%3E%3C/svg%3E");
   --akari-pattern-size: 32px 16px;
-}
-
-/* The strength of the light on a pattern, eased as it comes and goes. */
-@property --akari-spot {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-
-/*
- * Where the light is on a surface, written as the pointer moves (see
- * useContentLight). Neither inherits: the layers that draw the light take
- * it from their surface with `inherit` (here and in DocHero), so moving it
- * restyles them, not every line of a long code block below the surface.
- */
-@property --akari-light-x {
-  syntax: "<length-percentage>";
-  inherits: false;
-  initial-value: 50%;
-}
-
-@property --akari-light-y {
-  syntax: "<length-percentage>";
-  inherits: false;
-  initial-value: 50%;
 }
 
 .akari-doc[data-pattern] .akari-prose :is(
@@ -156,7 +108,6 @@
   pointer-events: none;
 }
 
-/* The pattern: the tile, within the corner's reach or the light's. */
 .akari-doc[data-pattern] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,
@@ -196,15 +147,8 @@
   );
   transition: --akari-spot var(--md-sys-motion-duration-medium-2, 300ms)
     var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
-  /* The pattern arrives after the page has hydrated; it fades in. */
   animation: akari-pattern-in var(--md-sys-motion-duration-long-2, 500ms)
     var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
-}
-
-@keyframes akari-pattern-in {
-  from {
-    opacity: 0;
-  }
 }
 
 .akari-doc[dir="rtl"][data-pattern] .akari-prose :is(
@@ -222,7 +166,6 @@
   );
 }
 
-/* The glow. */
 .akari-doc[data-pattern] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,
@@ -264,7 +207,6 @@
     var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
-/* Lit only under a mouse or pen (data-akari-hover, see useContentLight). */
 :root[data-akari-hover] .akari-doc[data-pattern] .akari-prose :is(
     div[class*="language-"],
     .vp-code-group .tabs,

@@ -18,7 +18,7 @@ import {
   akariBootPalette,
   type AkariBootColorOptions,
 } from "./bootColors";
-import { resolveHero } from "./hero";
+import { resolveHero } from "akari-ui-components/reading";
 import { heroColorKey } from "./heroColorCache";
 
 /**

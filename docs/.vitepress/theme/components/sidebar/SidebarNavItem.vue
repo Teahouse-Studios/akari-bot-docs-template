@@ -5,7 +5,7 @@ import { useRoute } from "vitepress";
 import { useActiveNav } from "../../composables/useActiveNav";
 import { useNavGroupState } from "../../composables/useNavGroupState";
 import { usePageHref } from "../../composables/usePageHref";
-import { nextLayoutFrame, whenAkariReady } from "../../ready";
+import { nextLayoutFrame, whenHostReady } from "akari-ui-components/core";
 import { findFirstLink, isExternalLink } from "../../sidebar";
 import type { AkariSidebarItem } from "../../types";
 
@@ -217,7 +217,7 @@ async function applyGroupState(): Promise<void> {
   if (first) {
     await customElements.whenDefined("m3e-nav-menu-item");
     await customElements.whenDefined("m3e-collapsible");
-    await whenAkariReady();
+    await whenHostReady({ attribute: "data-akari-ready", event: "akari-ready" });
     await nextTick();
     await element.updateComplete;
     shown = true;
@@ -264,7 +264,7 @@ async function applySelectedState(): Promise<void> {
 
   if (!selectionSettled) {
     await customElements.whenDefined("m3e-nav-menu-item");
-    await whenAkariReady();
+    await whenHostReady({ attribute: "data-akari-ready", event: "akari-ready" });
     await nextTick();
     await nextLayoutFrame();
     selectionSettled = true;

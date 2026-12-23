@@ -1,32 +1,38 @@
 import { createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { describe, expect, it } from "vitest";
-
-import ChatExample from "../docs/.vitepress/theme/components/content/ChatExample.vue";
+import { beforeAll, describe, expect, it } from "vitest";
+import { provideUiContext } from "akari-ui-components/core";
 import {
   chatBubbles,
   chatButtonBubbles,
   chatSegments,
-} from "../docs/.vitepress/theme/components/content/chat";
+  preloadChatMarkdown,
+} from "akari-ui-components/prose";
+
+import ChatExample from "../docs/.vitepress/theme/components/content/ChatExample.vue";
+
+beforeAll(async () => {
+  await preloadChatMarkdown();
+});
 
 describe("chatBubbles", () => {
   it("按前缀区分用户与机器人消息", () => {
     expect(chatBubbles(["用户：~whois example.com", "机器人：域名：example.com"])).toEqual([
       { role: "user", text: "~whois example.com" },
-      { role: "bot", text: "域名：example.com" },
+      { role: "assistant", text: "域名：example.com" },
     ]);
   });
 
   it("无前缀的续行归入上一条气泡", () => {
     expect(chatBubbles(["机器人：第一行", "第二行", "", "用户：收到"])).toEqual([
-      { role: "bot", text: "第一行\n第二行" },
+      { role: "assistant", text: "第一行\n第二行" },
       { role: "user", text: "收到" },
     ]);
   });
 
   it("续行保留缩进", () => {
     expect(chatBubbles(["机器人：列表", "  * 一", "    * 二"])).toEqual([
-      { role: "bot", text: "列表\n  * 一\n    * 二" },
+      { role: "assistant", text: "列表\n  * 一\n    * 二" },
     ]);
   });
 
@@ -40,17 +46,17 @@ describe("chatBubbles", () => {
       ]),
     ).toEqual([
       { role: "user", text: "~module enable arcaea-rss" },
-      { role: "bot", text: "成功：开启模块“arcaea-rss”。" },
+      { role: "assistant", text: "成功：开启模块“arcaea-rss”。" },
       { role: "divider", text: "" },
-      { role: "bot", text: "发现新的 Arcaea 版本：7.1.0c" },
+      { role: "assistant", text: "发现新的 Arcaea 版本：7.1.0c" },
     ]);
   });
 
   it("分隔后的无前缀行另起机器人气泡", () => {
     expect(chatBubbles(["机器人：之前", "〰〰〰", "之后"])).toEqual([
-      { role: "bot", text: "之前" },
+      { role: "assistant", text: "之前" },
       { role: "divider", text: "" },
-      { role: "bot", text: "之后" },
+      { role: "assistant", text: "之后" },
     ]);
   });
 
@@ -64,17 +70,17 @@ describe("chatBubbles", () => {
         "机器人：欢迎新朋友！",
       ]),
     ).toEqual([
-      { role: "bot", text: "已启用。" },
+      { role: "assistant", text: "已启用。" },
       { role: "divider", text: "周一 09:00" },
-      { role: "bot", text: "早安各位！" },
+      { role: "assistant", text: "早安各位！" },
       { role: "divider", text: "新成员加入了群聊" },
-      { role: "bot", text: "欢迎新朋友！" },
+      { role: "assistant", text: "欢迎新朋友！" },
     ]);
   });
 
   it("纯短横线不误判为分隔线", () => {
     expect(chatBubbles(["机器人：上文", "-------", "下文"])).toEqual([
-      { role: "bot", text: "上文\n-------\n下文" },
+      { role: "assistant", text: "上文\n-------\n下文" },
     ]);
   });
 
@@ -83,27 +89,27 @@ describe("chatBubbles", () => {
       chatBubbles([], [
         { role: "divider", text: "" },
         { role: "divider", text: " 新成员加入了群聊 " },
-        { role: "bot", text: "欢迎！" },
+        { role: "assistant", text: "欢迎！" },
       ]),
     ).toEqual([
       { role: "divider", text: "" },
       { role: "divider", text: "新成员加入了群聊" },
-      { role: "bot", text: "欢迎！" },
+      { role: "assistant", text: "欢迎！" },
     ]);
   });
 
   it("消息数组优先于日志", () => {
     expect(
-      chatBubbles(["用户：日志"], [{ role: "bot", text: "显式消息" }]),
-    ).toEqual([{ role: "bot", text: "显式消息" }]);
+      chatBubbles(["用户：日志"], [{ role: "assistant", text: "显式消息" }]),
+    ).toEqual([{ role: "assistant", text: "显式消息" }]);
   });
 
   it("只有显式 markdown 消息保留 markdown 标记", () => {
     expect(
-      chatBubbles([], [{ role: "bot", text: "**成功**", markdown: true }]),
-    ).toEqual([{ role: "bot", text: "**成功**", markdown: true }]);
+      chatBubbles([], [{ role: "assistant", text: "**成功**", markdown: true }]),
+    ).toEqual([{ role: "assistant", text: "**成功**", markdown: true }]);
     expect(chatBubbles(["机器人：**成功**"])).toEqual([
-      { role: "bot", text: "**成功**" },
+      { role: "assistant", text: "**成功**" },
     ]);
   });
 
@@ -111,8 +117,8 @@ describe("chatBubbles", () => {
     expect(
       chatBubbles(["机器人：搜索结果", "![苔藓块](moss.png)"]),
     ).toEqual([
-      { role: "bot", text: "搜索结果" },
-      { role: "bot", text: "![苔藓块](moss.png)" },
+      { role: "assistant", text: "搜索结果" },
+      { role: "assistant", text: "![苔藓块](moss.png)" },
     ]);
   });
 
@@ -120,37 +126,37 @@ describe("chatBubbles", () => {
     expect(
       chatBubbles(["机器人：结果", "![苔藓块](moss.png)", "![苍白苔藓块](pale.png)"]),
     ).toEqual([
-      { role: "bot", text: "结果" },
-      { role: "bot", text: "![苔藓块](moss.png)\n![苍白苔藓块](pale.png)" },
+      { role: "assistant", text: "结果" },
+      { role: "assistant", text: "![苔藓块](moss.png)\n![苍白苔藓块](pale.png)" },
     ]);
   });
   it("拆分尾部图片时保留 natural 标记", () => {
     expect(
       chatBubbles(["机器人：渲染图", "![渲染图](render.png){natural}"]),
     ).toEqual([
-      { role: "bot", text: "渲染图" },
-      { role: "bot", text: "![渲染图](render.png){natural}" },
+      { role: "assistant", text: "渲染图" },
+      { role: "assistant", text: "![渲染图](render.png){natural}" },
     ]);
   });
 
   it("非尾部图片仍与文本留在同一气泡", () => {
     expect(
       chatBubbles(["机器人：前 ![苔藓块](moss.png) 后"]),
-    ).toEqual([{ role: "bot", text: "前 ![苔藓块](moss.png) 后" }]);
+    ).toEqual([{ role: "assistant", text: "前 ![苔藓块](moss.png) 后" }]);
   });
 
   it("只有图片的消息保持为一个气泡", () => {
     expect(chatBubbles(["机器人：![苔藓块](moss.png)"])).toEqual([
-      { role: "bot", text: "![苔藓块](moss.png)" },
+      { role: "assistant", text: "![苔藓块](moss.png)" },
     ]);
   });
 
   it("显式消息数组同样拆分尾部图片", () => {
     expect(
-      chatBubbles([], [{ role: "bot", text: "文本\n![图](a.png)" }]),
+      chatBubbles([], [{ role: "assistant", text: "文本\n![图](a.png)" }]),
     ).toEqual([
-      { role: "bot", text: "文本" },
-      { role: "bot", text: "![图](a.png)" },
+      { role: "assistant", text: "文本" },
+      { role: "assistant", text: "![图](a.png)" },
     ]);
   });
 
@@ -160,7 +166,7 @@ describe("chatBubbles", () => {
         [],
         [
           {
-            role: "bot",
+            role: "assistant",
             text: "结果",
             hint: "  单条说明  ",
             hints: [
@@ -174,7 +180,7 @@ describe("chatBubbles", () => {
       ),
     ).toEqual([
       {
-        role: "bot",
+        role: "assistant",
         text: "结果",
         hints: [
           { text: "单条说明" },
@@ -195,14 +201,14 @@ describe("chatBubbles", () => {
       chatBubbles(
         [],
         [
-          { role: "bot", text: "渲染结果\n![图](a.png)", hint: "生成耗时 1 秒" },
-          { role: "bot", text: "![纯图](b.png)", hint: "原图尺寸" },
+          { role: "assistant", text: "渲染结果\n![图](a.png)", hint: "生成耗时 1 秒" },
+          { role: "assistant", text: "![纯图](b.png)", hint: "原图尺寸" },
         ],
       ),
     ).toEqual([
-      { role: "bot", text: "渲染结果", hints: [{ text: "生成耗时 1 秒" }] },
-      { role: "bot", text: "![图](a.png)" },
-      { role: "bot", text: "![纯图](b.png)", hints: [{ text: "原图尺寸" }] },
+      { role: "assistant", text: "渲染结果", hints: [{ text: "生成耗时 1 秒" }] },
+      { role: "assistant", text: "![图](a.png)" },
+      { role: "assistant", text: "![纯图](b.png)", hints: [{ text: "原图尺寸" }] },
     ]);
   });
 });
@@ -214,7 +220,7 @@ describe("chatButtonBubbles", () => {
         label: "查看 B30",
         reply: "机器人：![B30 成绩图](/images/b30.png)",
       }),
-    ).toEqual([{ role: "bot", text: "![B30 成绩图](/images/b30.png)" }]);
+    ).toEqual([{ role: "assistant", text: "![B30 成绩图](/images/b30.png)" }]);
   });
 
   it("按钮回复支持多行日志", () => {
@@ -225,7 +231,7 @@ describe("chatButtonBubbles", () => {
       }),
     ).toEqual([
       { role: "user", text: "继续" },
-      { role: "bot", text: "已完成" },
+      { role: "assistant", text: "已完成" },
     ]);
   });
 
@@ -236,8 +242,8 @@ describe("chatButtonBubbles", () => {
         reply: ["机器人：结果", "![图](/images/a.png)"],
       }),
     ).toEqual([
-      { role: "bot", text: "结果" },
-      { role: "bot", text: "![图](/images/a.png)" },
+      { role: "assistant", text: "结果" },
+      { role: "assistant", text: "![图](/images/a.png)" },
     ]);
   });
 
@@ -246,20 +252,20 @@ describe("chatButtonBubbles", () => {
       chatButtonBubbles({
         label: "继续",
         reply: "机器人：日志",
-        messages: [{ role: "bot", text: "显式消息" }],
+        messages: [{ role: "assistant", text: "显式消息" }],
       }),
-    ).toEqual([{ role: "bot", text: "显式消息" }]);
+    ).toEqual([{ role: "assistant", text: "显式消息" }]);
   });
 
   it("按钮明确指定的消息保留气泡 hints", () => {
     expect(
       chatButtonBubbles({
         label: "继续",
-        messages: [{ role: "bot", text: "详情", hint: { label: "权限", text: "仅管理员可用", kind: "rule" } }],
+        messages: [{ role: "assistant", text: "详情", hint: { label: "权限", text: "仅管理员可用", kind: "rule" } }],
       }),
     ).toEqual([
       {
-        role: "bot",
+        role: "assistant",
         text: "详情",
         hints: [{ label: "权限", text: "仅管理员可用", kind: "rule" }],
       },
@@ -304,7 +310,13 @@ describe("chatSegments", () => {
 });
 
 function renderChat(props: Record<string, unknown>): Promise<string> {
-  const app = createSSRApp({ render: () => h(ChatExample, props) });
+  const Root = defineComponent({
+    setup() {
+      provideUiContext({ lang: "en-US" });
+      return () => h(defineComponent({ render: () => h(ChatExample, props) }));
+    },
+  });
+  const app = createSSRApp(Root);
   // 测试环境没有注册 M3E 的图标元素，用同名组件记录名称即可。
   app.component(
     "m3e-icon",
@@ -348,18 +360,18 @@ describe("ChatExample", () => {
       botAvatar: "/site-avatar.jpg",
       log: ["用户：~whois example.com", "机器人：域名：`example.com`"],
     });
-    expect(html).toContain("chat-example__row--user");
-    expect(html).toContain("chat-example__row--bot");
+    expect(html).toContain("chat-transcript__row--user");
+    expect(html).toContain("chat-transcript__row--assistant");
     expect(html).toContain('src="/site-avatar.jpg"');
-    expect(html).toContain("<code>example.com</code>");
-    expect(html).toContain('data-name="person"');
+    expect(html).toMatch(/<code[^>]*>example\.com<\/code>/);
+    expect(html).toContain('name="person"');
   });
 
   it("只把显式 markdown 消息按 Markdown 渲染", async () => {
     const html = await renderChat({
       messages: [
         {
-          role: "bot",
+          role: "assistant",
           markdown: true,
           text: "**成功**，见 [文档](https://example.com)。\n- 第一项\n- 第二项\n\n```js\nconst answer = 42;\n```",
         },
@@ -382,7 +394,7 @@ describe("ChatExample", () => {
     expect(logHtml).not.toContain("<strong>");
 
     const messageHtml = await renderChat({
-      messages: [{ role: "bot", text: "**成功**" }],
+      messages: [{ role: "assistant", text: "**成功**" }],
     });
     expect(messageHtml).toContain("**成功**");
     expect(messageHtml).not.toContain("<strong>");
@@ -390,9 +402,9 @@ describe("ChatExample", () => {
 
   it("显式 markdown 消息中的图片保留 natural 与查看入口", async () => {
     const html = await renderChat({
-      messages: [{ role: "bot", markdown: true, text: "![泥土](/images/dirt.jpg){natural}" }],
+      messages: [{ role: "assistant", markdown: true, text: "![泥土](/images/dirt.jpg){natural}" }],
     });
-    expect(html).toContain("chat-example__image--natural");
+    expect(html).toContain("chat-transcript__image--natural");
     expect(html).toContain('data-chat-image');
     expect(html).toContain('data-natural="1"');
     expect(html).toContain('src="/images/dirt.jpg"');
@@ -400,7 +412,7 @@ describe("ChatExample", () => {
 
   it("不执行显式 markdown 消息中的原始 HTML", async () => {
     const html = await renderChat({
-      messages: [{ role: "bot", markdown: true, text: "<script>alert(1)</script>" }],
+      messages: [{ role: "assistant", markdown: true, text: "<script>alert(1)</script>" }],
     });
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -408,33 +420,33 @@ describe("ChatExample", () => {
 
   it("没有头像时退回机器人图标", async () => {
     const html = await renderChat({ log: ["机器人：你好"] });
-    expect(html).toContain('data-name="smart_toy"');
-    expect(html).not.toContain("chat-example__avatar--bot\"><img");
+    expect(html).toContain('name="smart_toy"');
+    expect(html).not.toContain("chat-transcript__avatar--assistant\"><img");
   });
 
   it("渲染时间分隔而不渲染头像", async () => {
     const html = await renderChat({
       log: ["机器人：成功。", "〰〰〰", "机器人：推送内容"],
     });
-    expect(html).toContain("chat-example__divider");
-    expect(html).toContain("chat-example__divider-wave");
+    expect(html).toContain("chat-transcript__divider");
+    expect(html).toContain("chat-transcript__divider-wave");
     expect(html).toContain('role="separator"');
     expect(html).toContain("Some time later");
     const divider = html.slice(
-      html.indexOf("chat-example__divider"),
-      html.indexOf("chat-example__row"),
+      html.indexOf("chat-transcript__divider"),
+      html.indexOf("chat-transcript__row"),
     );
-    expect(divider).not.toContain("chat-example__avatar");
+    expect(divider).not.toContain("chat-transcript__avatar");
   });
 
   it("带文字分隔线在横线中间显示文字而非波浪线", async () => {
     const html = await renderChat({
       log: ["--- 新成员加入了群聊 ---", "机器人：欢迎新朋友！"],
     });
-    expect(html).toContain("chat-example__divider-label");
+    expect(html).toContain("chat-transcript__divider-label");
     expect(html).toContain("新成员加入了群聊");
     expect(html).toContain('aria-label="新成员加入了群聊"');
-    expect(html).not.toContain("chat-example__divider-wave");
+    expect(html).not.toContain("chat-transcript__divider-wave");
   });
 
   it("渲染消息按钮与重置入口，按钮结果不在初始内容中", async () => {
@@ -447,10 +459,10 @@ describe("ChatExample", () => {
         },
       ],
     });
-    expect(html).toContain("chat-example__buttons");
+    expect(html).toContain("chat-transcript__buttons");
     expect(html).toContain("苔藓块");
-    expect(html).toContain('aria-label="Reset conversation example"');
-    expect(html).toContain('data-name="restart_alt"');
+    expect(html).toContain('aria-label="Reset conversation"');
+    expect(html).toContain('name="restart_alt"');
     expect(html).not.toContain("懒加载结果");
   });
 
@@ -459,8 +471,8 @@ describe("ChatExample", () => {
       log: ["用户：~wiki"],
       buttons: [{ label: "渲染预览图" }],
     });
-    expect(html).toContain("chat-example__row--user");
-    expect(html).not.toContain("chat-example__buttons");
+    expect(html).toContain("chat-transcript__row--user");
+    expect(html).not.toContain("chat-transcript__buttons");
   });
 
   it("渲染机器人卡片消息", async () => {
@@ -474,11 +486,11 @@ describe("ChatExample", () => {
         domain: "zh.minecraft.wiki",
       },
     });
-    expect(html).toContain("chat-example__row--card");
-    expect(html).toContain("wiki-card__title");
+    expect(html).toContain("chat-transcript__row--card");
+    expect(html).toContain("link-card__title");
     expect(html).toContain("石头（Stone）是在主世界中大量存在的方块。");
     expect(html).toContain("zh.minecraft.wiki");
-    expect(html).toContain('data-name="link"');
+    expect(html).toContain('name="open_in_new"');
     expect(html).toContain("wiki-card-stone.png");
   });
 
@@ -486,12 +498,12 @@ describe("ChatExample", () => {
     const html = await renderChat({
       log: ["机器人：成绩如下：![B30 成绩图](/images/b30.png)"],
     });
-    expect(html).toContain("chat-example__image");
-    expect(html.match(/chat-example__row--bot/g)).toHaveLength(2);
+    expect(html).toContain("chat-transcript__image");
+    expect(html.match(/chat-transcript__row--assistant/g)).toHaveLength(2);
     expect(html).toContain('src="/images/b30.png"');
     expect(html).toContain('alt="B30 成绩图"');
     expect(html).toContain('aria-label="View image: B30 成绩图"');
-    expect(html.match(/chat-example__bubble--image/g)).toHaveLength(1);
+    expect(html.match(/chat-transcript__bubble--image/g)).toHaveLength(1);
     expect(html).not.toContain("chat-lightbox");
   });
 
@@ -499,14 +511,14 @@ describe("ChatExample", () => {
     const html = await renderChat({
       log: ["机器人：![图一](/images/a.png)", "![图二](/images/b.png)"],
     });
-    expect(html.match(/chat-example__bubble--image/g)).toHaveLength(1);
-    expect(html).toContain("chat-example__image");
+    expect(html.match(/chat-transcript__bubble--image/g)).toHaveLength(1);
+    expect(html).toContain("chat-transcript__image");
   });
   it("natural 图片使用原始尺寸样式", async () => {
     const html = await renderChat({
       log: ["机器人：![渲染图](/images/render.png){natural}"],
     });
-    expect(html).toContain("chat-example__image--natural");
+    expect(html).toContain("chat-transcript__image--natural");
     expect(html).toContain('src="/images/render.png"');
   });
 
@@ -515,31 +527,31 @@ describe("ChatExample", () => {
       imageWidth: 320,
       log: ["机器人：![棋盘](/images/board.png)", "![键盘](/images/keyboard.png)"],
     });
-    expect(html).toContain("chat-example--fixed-image-width");
-    expect(html).toContain("--chat-example-image-width:320px");
+    expect(html).toContain("chat-transcript--fixed-image-width");
+    expect(html).toContain("--chat-transcript-image-width:320px");
   });
 
-  it("渲染 user、bot、divider 的气泡角标并按角色对齐", async () => {
+  it("渲染 user、assistant、divider 的气泡角标并按角色对齐", async () => {
     const html = await renderChat({
       messages: [
         { role: "user", text: "~wiki 石头", hint: "支持别名" },
         { role: "divider", text: "10 分钟后", hint: { label: "推送", text: "后台自动检测", kind: "tip" } },
         {
-          role: "bot",
+          role: "assistant",
           text: "查询完成",
           hints: [{ label: "限制", title: "频率限制", text: "每分钟 `10` 次。", kind: "limit" }],
         },
       ],
     });
-    expect(html).toContain("chat-example__row--has-hints");
-    expect(html).toContain("chat-example__hints--user");
-    expect(html).toContain("chat-example__hints--divider");
-    expect(html).toContain("chat-example__hints--bot");
-    // user hints appear before the user bubble; bot hints appear after the bot bubble
-    const userHintsIndex = html.indexOf("chat-example__hints--user");
+    expect(html).toContain("chat-transcript__row--has-hints");
+    expect(html).toContain("chat-transcript__hints--end");
+    expect(html).toContain("chat-transcript__hints--divider");
+    expect(html).toContain("chat-transcript__hints--start");
+    // user hints appear before the user bubble; assistant hints appear after the assistant bubble
+    const userHintsIndex = html.indexOf("chat-transcript__hints--end");
     const userBubbleIndex = html.indexOf("~wiki 石头");
     const botBubbleIndex = html.indexOf("查询完成");
-    const botHintsIndex = html.indexOf("chat-example__hints--bot");
+    const botHintsIndex = html.indexOf("chat-transcript__hints--start");
     expect(userHintsIndex).toBeGreaterThan(-1);
     expect(userHintsIndex).toBeLessThan(userBubbleIndex);
     expect(botBubbleIndex).toBeGreaterThan(-1);
@@ -548,6 +560,6 @@ describe("ChatExample", () => {
     expect(html).toContain("doc-hint--tip");
     expect(html).toContain("后台自动检测");
     expect(html).toContain("doc-hint--limit");
-    expect(html).toContain('<code class="doc-hint__code">10</code>');
+    expect(html).toMatch(/<code class="doc-hint__code"[^>]*>10<\/code>/);
   });
 });

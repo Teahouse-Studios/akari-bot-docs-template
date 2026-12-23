@@ -1,3 +1,5 @@
+import { mergeVariantMaps, type AkariVariantMap } from "akari-ui-components/core";
+import { mergeSettings } from "akari-ui-components/settings";
 import {
   DEFAULT_SEARCH_DEBOUNCE,
   DEFAULT_SEARCH_MAX_RESULTS,
@@ -14,13 +16,18 @@ import {
   mergeMessages,
   resolveLanguage,
 } from "./i18n";
-import { mergeSettings } from "./settings";
+import {
+  DEFAULT_STYLE_PRESET,
+  isAkariStylePreset,
+  resolveAkariStyleVariants,
+} from "./presets";
 import type {
   AkariFooterLink,
   AkariFooterLinkGroup,
   AkariPixelPreviewConfig,
   AkariSearchBackendConfig,
   AkariSocialLink,
+  AkariStylePresetName,
   AkariThemeConfig,
   CliCommand,
   GeneratedData,
@@ -68,7 +75,6 @@ function normalizeDependencies(value: unknown): Record<string, string[]> {
   }
   return result;
 }
-
 
 function normalizeSections(
   value: SettingsSectionKey[] | undefined,
@@ -192,7 +198,8 @@ function normalizePixelPreview(value: unknown): AkariPixelPreviewConfig | null {
   const runtime = typeof value.runtime === "string" ? value.runtime.trim() : "";
   const worker = typeof value.worker === "string" ? value.worker.trim() : "";
   if (!runtime || !worker) return null;
-  const pyodideUrl = typeof value.pyodideUrl === "string" ? value.pyodideUrl.trim() : "";
+  const pyodideUrl =
+    typeof value.pyodideUrl === "string" ? value.pyodideUrl.trim() : "";
   return pyodideUrl ? { runtime, worker, pyodideUrl } : { runtime, worker };
 }
 
@@ -204,8 +211,25 @@ function normalizePixelPreview(value: unknown): AkariPixelPreviewConfig | null {
 export function resolveAkariConfig(
   themeConfig: ThemeConfigLike = {},
   site: { title?: string; lang?: string } = {},
+  defaults?: { style?: AkariStylePresetName; variants?: AkariVariantMap },
 ): ResolvedAkariThemeConfig {
   const akari = themeConfig.akari ?? {};
+  const style: AkariStylePresetName = isAkariStylePreset(akari.style)
+    ? akari.style
+    : isAkariStylePreset(defaults?.style)
+      ? defaults.style
+      : DEFAULT_STYLE_PRESET;
+  const siteVariants =
+    akari.variants &&
+    typeof akari.variants === "object" &&
+    !Array.isArray(akari.variants)
+      ? akari.variants
+      : undefined;
+  const presetWithThemeDefaults = resolveAkariStyleVariants(
+    style,
+    defaults?.variants,
+  );
+  const variants = mergeVariantMaps(presetWithThemeDefaults, siteVariants);
   const language = resolveLanguage(site.lang, akari.languages);
   const messages = mergeMessages(language.messages, akari.messages);
   const appBar = akari.appBar ?? {};
@@ -239,7 +263,8 @@ export function resolveAkariConfig(
 
   return {
     lang: site.lang?.trim() || DEFAULT_LANGUAGE,
-    commandPrefix: typeof akari.commandPrefix === "string" ? akari.commandPrefix : "",
+    commandPrefix:
+      typeof akari.commandPrefix === "string" ? akari.commandPrefix : "",
     chatAvatar: typeof akari.chatAvatar === "string" ? akari.chatAvatar : "",
     dependencies: normalizeDependencies(akari.dependencies),
     supportedLanguages: normalizeSupportedLanguages(akari.supportedLanguages),
@@ -314,6 +339,8 @@ export function resolveAkariConfig(
       language.fonts,
       akariLanguages(akari.languages),
     ),
+    style,
+    variants,
     components: akari.components ?? {},
   };
 }

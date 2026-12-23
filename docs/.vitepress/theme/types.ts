@@ -1,44 +1,43 @@
+import type { AkariVariantMap } from "akari-ui-components/core";
+import type {
+  AkariHeroFit,
+  AkariHeroPattern,
+  AkariHeroPatternName,
+} from "akari-ui-components/reading";
+import type {
+  AkariColorScheme,
+  AkariContrastLevel,
+  AkariDirection,
+  AkariMotionScheme,
+  AkariTextSize,
+  AkariThemeSettings,
+  AkariThemeVariant,
+  SettingsSectionKey,
+  StorageLike,
+} from "akari-ui-components/settings";
 import type { HeadConfig, MarkdownLocaleOptions } from "vitepress";
 import type { Component } from "vue";
 
-export type AkariThemeVariant =
-  | "tonal-spot"
-  | "vibrant"
-  | "fidelity"
+export type {
+  AkariColorScheme,
+  AkariContrastLevel,
+  AkariDirection,
+  AkariHeroFit,
+  AkariHeroPattern,
+  AkariHeroPatternName,
+  AkariMotionScheme,
+  AkariTextSize,
+  AkariThemeSettings,
+  AkariThemeVariant,
+  AkariVariantMap,
+  SettingsSectionKey,
+  StorageLike,
+};
+
+export type AkariStylePresetName =
+  | "clean-docs"
   | "expressive"
-  | "monochrome"
-  | "neutral"
-  | "rainbow"
-  | "fruit-salad";
-
-/**
- * Appearance: light, dark, the system's preference (`auto`, which falls back
- * to the time of day when the system cannot say), or the time of day.
- */
-export type AkariColorScheme = "light" | "dark" | "auto" | "time";
-export type AkariContrastLevel = "standard" | "medium" | "high";
-export type AkariMotionScheme = "standard" | "expressive";
-/** Text direction: the page language's own (`auto`), or forced one way. */
-export type AkariDirection = "auto" | "ltr" | "rtl";
-export type AkariTextSize = "16px" | "24px" | "32px";
-
-export type SettingsSectionKey =
-  | "color"
-  | "variant"
-  | "contrast"
-  | "motion"
-  | "direction"
-  | "textSize";
-
-export interface AkariThemeSettings {
-  color: string;
-  variant: AkariThemeVariant;
-  scheme: AkariColorScheme;
-  contrast: AkariContrastLevel;
-  motion: AkariMotionScheme;
-  direction: AkariDirection;
-  textSize: AkariTextSize;
-}
+  | "editorial-blog";
 
 export interface AkariSidebarItem {
   text: string;
@@ -172,18 +171,6 @@ export type AkariComponentSlot =
   | "Footer"
   | "Content";
 
-/** How the hero image fills its card. */
-export type AkariHeroFit = "cover" | "contain";
-
-/** The faint pattern on the hero's title card, or none. */
-export type AkariHeroPattern =
-  | "dots"
-  | "grid"
-  | "plus"
-  | "diagonal"
-  | "waves"
-  | "none";
-
 /**
  * The `hero` frontmatter of a page: a header image shown beside the page
  * title. A plain string is the image path.
@@ -218,6 +205,8 @@ export type AkariHeroFrontmatter =
        * By default (`auto`) one is picked at random each time the page loads.
        */
       pattern?: AkariHeroPattern | "auto";
+      /** Registered hero backdrop name, or `false` to disable. */
+      backdrop?: string | false;
     };
 
 export interface AkariSearchResult {
@@ -795,6 +784,10 @@ export interface AkariThemeConfig {
   languages?: AkariLanguage[];
   /** Overrides for the interface strings of the current locale. */
   messages?: Partial<AkariMessages>;
+  /** Built-in visual style preset for akari-ui-components. */
+  style?: AkariStylePresetName;
+  /** Per-component variant overrides layered above the style preset. */
+  variants?: AkariVariantMap;
   components?: Partial<Record<AkariComponentSlot, Component>>;
 }
 
@@ -899,6 +892,10 @@ export interface AkariPageFrontmatter {
   tab?: string;
   /** The language's home page only: the category it shows in. */
   category?: string;
+  /** Per-page variant overrides for akari-ui-components. */
+  variants?: AkariVariantMap;
+  /** Optional custom layout name resolved from the host registry. */
+  layout?: string;
 }
 
 export interface ResolvedSidebarConfig {
@@ -961,6 +958,8 @@ export interface ResolvedAkariThemeConfig {
   };
   search: ResolvedAkariSearchConfig;
   fonts: ResolvedAkariFonts;
+  style: AkariStylePresetName;
+  variants: AkariVariantMap;
   components: Partial<Record<AkariComponentSlot, Component>>;
 }
 
@@ -975,9 +974,4 @@ export interface AkariSettingsApi {
   ): void;
   reset(): void;
   isDefault(): boolean;
-}
-
-export interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
 }

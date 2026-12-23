@@ -7,10 +7,10 @@ import { useAkariI18n } from "../../composables/useI18n";
 import { useAkariConfig } from "../../composables/useAkariConfig";
 import { usePageHref } from "../../composables/usePageHref";
 import { useAkariSettingsDialog } from "../../composables/useSettingsDialog";
-import { useTabIndicator } from "../../composables/useTabIndicator";
+import { useTabIndicator } from "akari-ui-components/motion";
 import { useAkariTabs } from "../../composables/useTabs";
 import { AKARI_SETTINGS_ID, AKARI_SIDEBAR_ID } from "../../constants";
-import SearchTrigger from "../../search/components/SearchTrigger.vue";
+import { SearchTrigger } from "akari-ui-components/search";
 import BrandMark from "./BrandMark.vue";
 import SocialActions from "./SocialActions.vue";
 

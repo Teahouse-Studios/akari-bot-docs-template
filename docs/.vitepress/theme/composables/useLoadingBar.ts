@@ -1,7 +1,11 @@
 import { onMounted, onUnmounted, ref, watch, type Ref } from "vue";
 import { useRoute, useRouter } from "vitepress";
 
-import { PAGE_SHARE, resourceProgress, trickle } from "../loading";
+import {
+  PAGE_SHARE,
+  resourceProgress,
+  trickle,
+} from "akari-ui-components/primitives";
 
 /** A load quicker than this shows nothing. */
 const SHOW_DELAY = 150;

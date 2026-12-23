@@ -8,12 +8,14 @@ import {
   useAkariLocales,
   type AkariLocaleOption,
 } from "../../composables/useLocales";
-import MorphDialog from "./MorphDialog.vue";
+import { MorphDialog } from "akari-ui-components/motion";
+import { useAkariSettings } from "../../composables/useSettings";
 
 const TITLE_ID = "akari-locale-dialog-title";
 
 const { t, lang } = useAkariI18n();
 const { locales } = useAkariLocales();
+const { settings } = useAkariSettings();
 const dialog = useAkariLocaleDialog();
 const router = useRouter();
 
@@ -95,6 +97,7 @@ function onOptionClick(event: MouseEvent): void {
     outlined-icon
     :close-label="t('languageDialogClose')"
     width="400px"
+    :motion="settings.motion"
     :focus="focusCurrent"
   >
     <m3e-list

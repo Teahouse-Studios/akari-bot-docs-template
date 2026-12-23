@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SiteFooter from "./SiteFooter.vue";
-import WavyDivider from "./WavyDivider.vue";
+import { WavyDivider } from "akari-ui-components/primitives";
 </script>
 
 <template>

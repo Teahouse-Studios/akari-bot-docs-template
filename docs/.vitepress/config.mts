@@ -80,6 +80,9 @@ export default defineConfig({
     },
   },
   vite: {
+    ssr: {
+      noExternal: ["akari-ui-components"],
+    },
     plugins: [content.plugin, mediaColors],
     css: {
       postcss: {

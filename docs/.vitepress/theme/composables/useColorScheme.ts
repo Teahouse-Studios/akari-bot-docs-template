@@ -18,7 +18,7 @@ import {
   systemScheme,
   usesClock,
   type AkariResolvedScheme,
-} from "../scheme";
+} from "akari-ui-components/settings";
 import type { AkariColorScheme, AkariSettingsApi } from "../types";
 
 export interface AkariColorSchemeApi {

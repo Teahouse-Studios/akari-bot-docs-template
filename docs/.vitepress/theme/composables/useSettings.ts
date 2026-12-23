@@ -9,7 +9,10 @@ import {
 } from "vue";
 import { useData } from "vitepress";
 
-import { readStoredSettings, writeStoredSettings } from "../settings";
+import {
+  readStoredSettings,
+  writeStoredSettings,
+} from "akari-ui-components/settings";
 import type {
   AkariSettingsApi,
   AkariThemeSettings,

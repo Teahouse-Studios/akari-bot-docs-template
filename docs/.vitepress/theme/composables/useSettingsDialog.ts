@@ -1,6 +1,9 @@
+import {
+  createMorphDialog,
+  type AkariMorphDialogApi,
+} from "akari-ui-components/motion";
+import { useRoute } from "vitepress";
 import { inject, provide, type InjectionKey } from "vue";
-
-import { createMorphDialog, type AkariMorphDialogApi } from "./useMorphDialog";
 
 export type AkariSettingsDialogApi = AkariMorphDialogApi;
 
@@ -9,7 +12,8 @@ const settingsDialogKey: InjectionKey<AkariSettingsDialogApi> =
 
 /** State of the settings dialog, opened from the app bar's settings button. */
 export function provideAkariSettingsDialog(): AkariSettingsDialogApi {
-  const api = createMorphDialog();
+  const route = useRoute();
+  const api = createMorphDialog({ watchSource: () => route.path });
   provide(settingsDialogKey, api);
   return api;
 }

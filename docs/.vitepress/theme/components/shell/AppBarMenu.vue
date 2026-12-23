@@ -4,7 +4,7 @@ import { computed, onMounted, onUpdated, ref } from "vue";
 import { useAkariConfig } from "../../composables/useAkariConfig";
 import { useAkariSettingsDialog } from "../../composables/useSettingsDialog";
 import { AKARI_SETTINGS_ID } from "../../constants";
-import SocialIcon from "./SocialIcon.vue";
+import { SocialIcon } from "akari-ui-components/primitives";
 
 const config = useAkariConfig();
 const settingsDialog = useAkariSettingsDialog();

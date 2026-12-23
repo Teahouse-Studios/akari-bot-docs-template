@@ -7,7 +7,7 @@ parallel:
 ---
 
 <script setup>
-import FluidWallPlayground from "../../../.vitepress/theme/components/content/FluidWallPlayground.vue";
+import { FluidWallPlayground } from "akari-ui-components/fluid";
 </script>
 
 # Mur fluide : Vue d'ensemble

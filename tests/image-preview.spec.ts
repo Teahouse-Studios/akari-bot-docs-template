@@ -14,7 +14,7 @@ import {
   unwindRotation,
   wheelImageScale,
   zoomImageScale,
-} from "../docs/.vitepress/theme/image-preview";
+} from "akari-ui-components/primitives";
 
 describe("clampImageScale", () => {
   it("keeps the scale inside the zoom limits", () => {

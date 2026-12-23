@@ -9,14 +9,38 @@ import {
 } from "vue";
 import { useData } from "vitepress";
 
+import type { AkariVariantMap } from "akari-ui-components/core";
 import { resolveAkariConfig } from "../config";
-import type { AkariComponentSlot, ResolvedAkariThemeConfig } from "../types";
+import type {
+  AkariComponentSlot,
+  AkariStylePresetName,
+  ResolvedAkariThemeConfig,
+} from "../types";
 
 type AkariComponents = Partial<Record<AkariComponentSlot, Component>>;
+
+export interface AkariThemeDefaults {
+  style?: AkariStylePresetName;
+  variants?: AkariVariantMap;
+}
 
 const akariConfigKey: InjectionKey<ComputedRef<ResolvedAkariThemeConfig>> =
   Symbol("akari-config");
 const akariComponentsKey: InjectionKey<AkariComponents> = Symbol("akari-components");
+const akariThemeDefaultsKey: InjectionKey<AkariThemeDefaults> = Symbol(
+  "akari-theme-defaults",
+);
+
+/**
+ * Provides theme-level style preset / variant defaults from `createAkariTheme`.
+ * Site config (`themeConfig.akari.style` / `.variants`) overrides these defaults.
+ */
+export function provideAkariThemeDefaults(
+  app: App,
+  defaults: AkariThemeDefaults,
+): void {
+  app.provide(akariThemeDefaultsKey, defaults);
+}
 
 /**
  * Replaces parts of the layout with the site's own components. Called from
@@ -33,11 +57,16 @@ export function provideAkariComponents(
 export function provideAkariConfig(): ComputedRef<ResolvedAkariThemeConfig> {
   const { theme, site, lang } = useData();
   const own = inject(akariComponentsKey, {});
+  const defaults = inject(akariThemeDefaultsKey, undefined);
   const config = computed(() => {
-    const resolved = resolveAkariConfig(theme.value, {
-      title: site.value.title,
-      lang: lang.value,
-    });
+    const resolved = resolveAkariConfig(
+      theme.value,
+      {
+        title: site.value.title,
+        lang: lang.value,
+      },
+      defaults,
+    );
     return { ...resolved, components: { ...resolved.components, ...own } };
   });
 

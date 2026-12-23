@@ -1,19 +1,25 @@
 <script setup lang="ts">
-import ModuleAlias from "./ModuleAlias.vue"
+import { computed } from "vue";
+import {
+  EntityMeta,
+  type EntityBadge,
+  type EntityBadgeTone,
+  type EntityMetaItem,
+} from "akari-ui-components/reference";
 
 interface ModuleMetaEntry {
-  name: string
-  aliases?: string[]
-  type?: string[]
-  permission?: string
-  platforms?: string[]
-  excluded?: string[]
-  forced?: boolean
-  hidden?: boolean
-  note?: string
+  name: string;
+  aliases?: string[];
+  type?: string[];
+  permission?: string;
+  platforms?: string[];
+  excluded?: string[];
+  forced?: boolean;
+  hidden?: boolean;
+  note?: string;
 }
 
-const props = defineProps<{ modules: ModuleMetaEntry[] }>()
+const props = defineProps<{ modules: ModuleMetaEntry[] }>();
 
 const typeLabels: Record<string, string> = {
   command: "命令",
@@ -21,62 +27,132 @@ const typeLabels: Record<string, string> = {
   regex: "正则",
   event: "事件",
   option: "设置",
-}
+};
+
+const typeIcons: Record<string, string> = {
+  command: "terminal",
+  rss: "rss_feed",
+  regex: "asterisk",
+  event: "bolt",
+  option: "tune",
+};
+
+const typeTones: Record<string, EntityBadgeTone> = {
+  command: "primary",
+  rss: "secondary",
+  regex: "tertiary",
+  event: "secondary",
+  option: "neutral",
+};
 
 const permissionLabels: Record<string, string> = {
   public: "公开",
   admin: "管理员",
   superuser: "超级用户",
   base_superuser: "基础超级用户",
-}
+};
+
+const permissionIcons: Record<string, string> = {
+  public: "public",
+  admin: "shield",
+  superuser: "key",
+  base_superuser: "crown",
+};
+
+const permissionTones: Record<string, EntityBadgeTone> = {
+  public: "neutral",
+  admin: "secondary",
+  superuser: "primary",
+  base_superuser: "error",
+};
 
 const platformLabels: Record<string, string> = {
-  "QQBot": "QQ",
+  QQBot: "QQ",
   "QQBot|Group": "QQ 群",
   "QQBot|Guild": "QQ 频道",
-  "Discord": "Discord",
-  "Telegram": "Telegram",
-  "KOOK": "KOOK",
-  "Matrix": "Matrix",
-  "Web": "Web",
-  "Console": "控制台",
-}
+  Discord: "Discord",
+  Telegram: "Telegram",
+  KOOK: "KOOK",
+  Matrix: "Matrix",
+  Web: "Web",
+  Console: "控制台",
+};
 
 function labelFor(value: string, labels: Record<string, string>): string {
-  return labels[value] || value
+  return labels[value] ?? value;
 }
+
+function buildBadges(entry: ModuleMetaEntry): EntityBadge[] {
+  const badges: EntityBadge[] = [];
+
+  for (const kind of entry.type ?? []) {
+    badges.push({
+      label: labelFor(kind, typeLabels),
+      icon: typeIcons[kind],
+      tone: typeTones[kind] ?? "neutral",
+      key: kind,
+    });
+  }
+
+  if (entry.permission) {
+    badges.push({
+      prefix: "模块权限",
+      label: labelFor(entry.permission, permissionLabels),
+      icon: permissionIcons[entry.permission],
+      tone: permissionTones[entry.permission] ?? "neutral",
+      key: `permission-${entry.permission}`,
+    });
+  }
+
+  if (entry.forced) {
+    badges.push({
+      label: "强制开启",
+      icon: "lock",
+      tone: "error",
+      key: "forced",
+    });
+  }
+
+  if (entry.hidden) {
+    badges.push({
+      label: "已隐藏",
+      icon: "visibility_off",
+      tone: "neutral",
+      key: "hidden",
+    });
+  }
+
+  for (const platform of entry.platforms ?? []) {
+    badges.push({
+      label: `仅 ${labelFor(platform, platformLabels)}`,
+      icon: "devices",
+      tone: "neutral",
+      key: "platform",
+    });
+  }
+
+  for (const platform of entry.excluded ?? []) {
+    badges.push({
+      label: `${labelFor(platform, platformLabels)} 不可用`,
+      icon: "block",
+      tone: "error",
+      key: "platform-excluded",
+    });
+  }
+
+  return badges;
+}
+
+const items = computed<EntityMetaItem[]>(() =>
+  props.modules.map((entry) => ({
+    name: entry.name,
+    aliases: entry.aliases,
+    note: entry.note,
+    badges: buildBadges(entry),
+  })),
+);
 </script>
 
 <template>
-  <section class="module-meta" aria-label="模块属性">
-    <div v-for="item in props.modules" :key="item.name" class="module-meta__item">
-      <div class="module-meta__name">
-        <code>{{ item.name }}</code>
-      </div>
-      <div class="module-meta__badges">
-        <span
-          v-for="kind in item.type"
-          :key="kind"
-          class="meta-badge"
-          :class="`meta-badge--${kind}`"
-        >
-          {{ labelFor(kind, typeLabels) }}
-        </span>
-        <span v-if="item.permission" class="meta-badge" :class="`meta-badge--permission-${item.permission}`">
-          模块权限 {{ labelFor(item.permission, permissionLabels) }}
-        </span>
-        <span v-if="item.forced" class="meta-badge meta-badge--forced">强制开启</span>
-        <span v-if="item.hidden" class="meta-badge meta-badge--hidden">已隐藏</span>
-        <span v-for="platform in item.platforms" :key="platform" class="meta-badge meta-badge--platform">
-          仅 {{ labelFor(platform, platformLabels) }}
-        </span>
-        <span v-for="platform in item.excluded" :key="platform" class="meta-badge meta-badge--platform">
-          排除 {{ labelFor(platform, platformLabels) }}
-        </span>
-        <span v-if="item.note" class="module-meta__note">{{ item.note }}</span>
-      </div>
-      <!-- 别名与模块说明里同一行写法，不再塞进胶囊 -->
-      <ModuleAlias v-if="item.aliases?.length" :names="item.aliases" class="module-meta__alias" />
-    </div>
-  </section>
+  <EntityMeta :items="items" />
 </template>

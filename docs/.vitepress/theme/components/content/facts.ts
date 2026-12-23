@@ -1,20 +1,27 @@
 /**
- * 模块事实句的文本构造。
+ * Bot-specific fact sentence builders.
  *
- * 模块页在「配置」「数据表」「命令」三处重复同一批句子，句式固定、只有表名与模块名变化。
- * 组件只负责呈现，句子在这里拼装，便于单测与后续新增事实类型。
+ * Pure parsing helpers (`aliasNames`, `optionFlagTokens`, `paramDocs`,
+ * `templateSegments`, `usageSegments`) are re-exported from
+ * `akari-ui-components/reference` to avoid duplicating parser logic.
  */
 
-/** 片段为纯文本或代码片段，代码片段渲染为 `<code>`。 */
-export type FactSegment = { text: string } | { code: string };
+import {
+  templateSegments,
+  type FactSegment,
+} from "akari-ui-components/reference";
 
-function text(value: string): FactSegment {
-  return { text: value };
-}
-
-function code(value: string): FactSegment {
-  return { code: value };
-}
+export {
+  aliasNames,
+  optionFlagTokens,
+  paramDocs,
+  templateSegments,
+  usageSegments,
+  type FactSegment,
+  type ParamDoc,
+  type ParamSpec,
+  type UsageSegment,
+} from "akari-ui-components/reference";
 
 export const DEFAULT_FACT_LABELS: Readonly<Record<string, string>> = {
   gen_config_location: "文件位置",
@@ -44,35 +51,20 @@ function defaultLabelResolver(
   );
 }
 
-/** 将已替换占位符的文案按反引号拆分为纯文本与代码片段。 */
-export function templateSegments(rendered: string): FactSegment[] {
-  if (!rendered) {
-    return [];
-  }
-  const segments: FactSegment[] = [];
-  const pattern = /`([^`]+)`/g;
-  let cursor = 0;
-  for (const match of rendered.matchAll(pattern)) {
-    const start = match.index ?? 0;
-    if (start > cursor) {
-      segments.push(text(rendered.slice(cursor, start)));
-    }
-    segments.push(code(match[1]));
-    cursor = start + match[0].length;
-  }
-  if (cursor < rendered.length) {
-    segments.push(text(rendered.slice(cursor)));
-  }
-  return segments;
-}
-
-export interface ConfigLocationOptions {
+export interface ConfigLocationSpec {
   /** 配置表名。 */
   table: string;
   /** 用户覆盖层配置文件路径，默认为 `config/<基础名>.toml`。 */
   file?: string;
   /** 只读默认层配置文件路径，默认为 `config/global/<基础名>.global.toml`，传入 `false` 时省略。 */
   globalFile?: string | false;
+}
+
+export type ConfigLocationOptions = ConfigLocationSpec;
+
+export interface ConfigInstanceSpec {
+  table?: string;
+  instance?: string;
 }
 
 function stripSecretSuffix(name: string): string {
@@ -88,7 +80,7 @@ export function isSecretTableName(table: string): boolean {
 }
 
 export function configLocationText(
-  props: ConfigLocationOptions,
+  props: ConfigLocationSpec,
   resolveLabel: FactLabelResolver = defaultLabelResolver,
 ): string {
   const rawTable = props.table.trim();
@@ -120,7 +112,7 @@ export function configLocationText(
 }
 
 export function configInstanceText(
-  props: { table?: string; instance?: string },
+  props: ConfigInstanceSpec,
   resolveLabel: FactLabelResolver = defaultLabelResolver,
 ): string {
   const instance = (props.instance ?? "").trim();
@@ -172,155 +164,4 @@ export function dataSegments(
 export interface AliasFacts {
   /** 模块级别名，数组或以逗号分隔的别名。 */
   names?: string | string[];
-}
-
-/** 模块级别名（`module(..., alias=...)`），对模块下所有命令生效。 */
-export function aliasNames(names?: string | string[]): string[] {
-  return tableNames(names);
-}
-
-/** 用法片段：普通文本、参数占位符或选项标志。 */
-export type UsageSegment =
-  | { kind: "text"; text: string }
-  | { kind: "param"; text: string; name: string; required: boolean }
-  | { kind: "option"; text: string; name: string; required: boolean };
-
-const OPTION_FLAG_AT_START = /^-{1,2}[A-Za-z][A-Za-z0-9-]*(?=$|[\s\])|/,=])/;
-const OPTION_FLAG_BOUNDARY = /[\s\[(|/,]/;
-
-/** 提取选项声明中的标志名（例如 `"-m <module>"` -> `["-m"]`、`"-l, --lang"` -> `["-l", "--lang"]`）。 */
-export function optionFlagTokens(flag: string): string[] {
-  const tokens: string[] = [];
-  for (let index = 0; index < flag.length; index += 1) {
-    if (flag[index] !== "-") {
-      continue;
-    }
-    if (index > 0 && !OPTION_FLAG_BOUNDARY.test(flag[index - 1])) {
-      continue;
-    }
-    const match = OPTION_FLAG_AT_START.exec(flag.slice(index));
-    if (!match) {
-      continue;
-    }
-    if (!tokens.includes(match[0])) {
-      tokens.push(match[0]);
-    }
-    index += match[0].length - 1;
-  }
-  return tokens;
-}
-
-/**
- * 解析用法行：`<name>` 为必填参数，`[<name>]` 为可选参数，方括号可嵌套；
- * 位于边界后的 `-x` / `--flag` 标志识别为选项片段，方括号本身留在文本片段里。
- */
-export function usageSegments(usage: string): UsageSegment[] {
-  const segments: UsageSegment[] = [];
-  let depth = 0;
-  let buffer = "";
-  const flush = () => {
-    if (buffer) {
-      segments.push({ kind: "text", text: buffer });
-      buffer = "";
-    }
-  };
-  for (let index = 0; index < usage.length; index += 1) {
-    const char = usage[index];
-    if (char === "[") {
-      depth += 1;
-      buffer += char;
-      continue;
-    }
-    if (char === "]") {
-      depth = Math.max(0, depth - 1);
-      buffer += char;
-      continue;
-    }
-    if (char === "<") {
-      const end = usage.indexOf(">", index + 1);
-      const name = end > index + 1 ? usage.slice(index + 1, end).trim() : "";
-      if (name && !/\s/.test(name)) {
-        flush();
-        segments.push({ kind: "param", text: usage.slice(index, end + 1), name, required: depth === 0 });
-        index = end;
-        continue;
-      }
-    }
-    if (char === "-" && (index === 0 || OPTION_FLAG_BOUNDARY.test(usage[index - 1]))) {
-      const match = OPTION_FLAG_AT_START.exec(usage.slice(index));
-      if (match) {
-        flush();
-        segments.push({ kind: "option", text: match[0], name: match[0], required: depth === 0 });
-        index += match[0].length - 1;
-        continue;
-      }
-    }
-    buffer += char;
-  }
-  flush();
-  return segments;
-}
-
-/** 参数说明：`["name=说明"]` 或 `{ name: "说明" }`。 */
-export type ParamSpec = Record<string, string> | string[];
-
-export interface ParamDoc {
-  name: string;
-  /** 用法里的写法，必填为 `<name>`，可选为 `[name]`。 */
-  symbol: string;
-  description: string;
-  required: boolean;
-}
-
-function paramSpec(specs?: ParamSpec): Record<string, string> {
-  if (!specs) {
-    return {};
-  }
-  if (!Array.isArray(specs)) {
-    return { ...specs };
-  }
-  const map: Record<string, string> = {};
-  for (const entry of specs) {
-    const separator = entry.indexOf("=");
-    if (separator <= 0) {
-      continue;
-    }
-    const name = entry.slice(0, separator).trim();
-    const description = entry.slice(separator + 1).trim();
-    if (name && description) {
-      map[name] = description;
-    }
-  }
-  return map;
-}
-
-/**
- * 按用法行的出现顺序汇总参数；同一参数出现在多条用法里时，
- * 只要有一处必填就记为必填（该命令在某些用法下无法省略）。
- */
-export function paramDocs(usages: string[], specs?: ParamSpec): ParamDoc[] {
-  const descriptions = paramSpec(specs);
-  const order: string[] = [];
-  const required = new Map<string, boolean>();
-  for (const usage of usages) {
-    for (const segment of usageSegments(usage)) {
-      if (segment.kind !== "param") {
-        continue;
-      }
-      if (!required.has(segment.name)) {
-        order.push(segment.name);
-        required.set(segment.name, false);
-      }
-      required.set(segment.name, required.get(segment.name) || segment.required);
-    }
-  }
-  return order.map((name) => {
-    const isRequired = required.get(name) === true;
-    return {
-      name,
-      symbol: isRequired ? `<${name}>` : `[${name}]`,
-      description: descriptions[name] ?? "",
-      required: isRequired,
-    };
-  });
 }

@@ -1,7 +1,7 @@
 import type { HeadConfig } from "vitepress";
 
 import { SETTINGS_STORAGE_KEY } from "./constants";
-import { schemeScript } from "./scheme";
+import { schemeScript } from "akari-ui-components/settings";
 import type { AkariColorScheme } from "./types";
 
 export interface AkariHeadOptions {

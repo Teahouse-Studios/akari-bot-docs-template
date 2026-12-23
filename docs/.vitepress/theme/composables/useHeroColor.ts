@@ -2,9 +2,9 @@ import { computed, type ComputedRef, type Ref } from "vue";
 import { useData } from "vitepress";
 import heroColors from "virtual:akari-hero-colors";
 
-import type { ResolvedHero } from "../hero";
+import type { ResolvedHero } from "akari-ui-components/reading";
+import type { AkariResolvedScheme } from "akari-ui-components/settings";
 import { resolveHeroColor } from "../heroColorCache";
-import type { AkariResolvedScheme } from "../scheme";
 
 /**
  * The theme seed a hero page asks for, read from the colors sampled while
