@@ -1,25 +1,36 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { onContentUpdated } from "vitepress";
-import { ReadingFabs } from "akari-ui-components/reading";
+import { computed, ref } from "vue";
+import { onContentUpdated, useData } from "vitepress";
+import { ReadingFabs, resolveTocDepth } from "akari-ui-components/reading";
 
 import { useAkariConfig } from "../../composables/useAkariConfig";
 import { useAkariSettings } from "../../composables/useSettings";
 
 const config = useAkariConfig();
+const { frontmatter } = useData();
 const { settings } = useAkariSettings();
 const fabsRef = ref<{ refresh: () => void } | null>(null);
 
+const showToc = computed(
+  () =>
+    config.value.toc.enabled &&
+    frontmatter.value.toc !== false &&
+    frontmatter.value.outline !== false,
+);
+const maxDepth = computed(() =>
+  resolveTocDepth(frontmatter.value, config.value.toc.maxDepth),
+);
+
 onContentUpdated(() => {
-  fabsRef.value?.refresh();
+  if (showToc.value) fabsRef.value?.refresh();
 });
 </script>
 
 <template>
   <ReadingFabs
     ref="fabsRef"
-    :show-toc="config.toc.enabled"
-    :max-depth="config.toc.maxDepth"
+    :show-toc="showToc"
+    :max-depth="maxDepth"
     :overline="config.toc.overline"
     :motion="settings.motion"
   />

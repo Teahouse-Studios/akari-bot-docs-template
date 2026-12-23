@@ -37,6 +37,44 @@ vi.mock("vitepress", () => ({
   onContentUpdated: () => {},
 }));
 
+vi.mock("akari-ui-components/reading", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("akari-ui-components/reading")>();
+  return {
+    ...actual,
+    TocRail: defineComponent({
+      name: "MockTocRail",
+      props: {
+        enabled: Boolean,
+        maxDepth: Number,
+        overline: String,
+      },
+      render() {
+        return h("aside", {
+          class: "mock-toc-rail",
+          "data-enabled": String(this.enabled),
+          "data-max-depth": String(this.maxDepth),
+        });
+      },
+    }),
+    ReadingFabs: defineComponent({
+      name: "MockReadingFabs",
+      props: {
+        showToc: Boolean,
+        maxDepth: Number,
+        overline: String,
+        motion: String,
+      },
+      render() {
+        return h("div", {
+          class: "mock-reading-fabs",
+          "data-show-toc": String(this.showToc),
+          "data-max-depth": String(this.maxDepth),
+        });
+      },
+    }),
+  };
+});
+
 vi.mock("akari-ui-components/fluid", async (importOriginal) => {
   const actual = await importOriginal<typeof import("akari-ui-components/fluid")>();
   return {
@@ -93,7 +131,9 @@ import {
   provideAkariUiBridge,
   resolveVitePressUrl,
 } from "../docs/.vitepress/theme/bridge/akari-ui";
+import DocFabs from "../docs/.vitepress/theme/components/content/DocFabs.vue";
 import DocHero from "../docs/.vitepress/theme/components/content/DocHero.vue";
+import DocToc from "../docs/.vitepress/theme/components/content/DocToc.vue";
 import { provideAkariConfig } from "../docs/.vitepress/theme/composables/useAkariConfig";
 import { provideAkariColorScheme } from "../docs/.vitepress/theme/composables/useColorScheme";
 import { provideAkariSettings } from "../docs/.vitepress/theme/composables/useSettings";
@@ -586,5 +626,58 @@ describe("akari-ui bridge", () => {
       hero: { image: "/hero/wide.svg", alt: "Hero", backdrop: false },
     });
     expect(withoutFluid).not.toContain("akari-doc-hero__fluid");
+  });
+
+  it("respects frontmatter toc/outline flags and depth in DocToc and DocFabs", async () => {
+    const renderWithProviders = async (
+      component: typeof DocToc | typeof DocFabs,
+      frontmatter: Record<string, unknown>,
+    ) => {
+      vpBoxes.theme.value = {};
+      vpBoxes.frontmatter.value = frontmatter;
+      vpBoxes.page.value = { relativePath: "guide.md", filePath: "guide.md", title: "Guide" };
+      const Root = defineComponent({
+        setup() {
+          const config = provideAkariConfig();
+          const settings = provideAkariSettings(config);
+          provideAkariColorScheme(settings);
+          provideAkariUiBridge(config);
+          return () => h(defineComponent({ render: () => h(component) }));
+        },
+      });
+      return renderToString(createSSRApp(Root));
+    };
+
+    const tocDefault = await renderWithProviders(DocToc, {});
+    expect(tocDefault).toContain('data-enabled="true"');
+    expect(tocDefault).toContain('data-max-depth="3"');
+
+    const tocFalse = await renderWithProviders(DocToc, { toc: false });
+    expect(tocFalse).toContain('data-enabled="false"');
+
+    const tocOutlineFalse = await renderWithProviders(DocToc, { outline: false });
+    expect(tocOutlineFalse).toContain('data-enabled="false"');
+
+    const tocDeep = await renderWithProviders(DocToc, { outline: "deep" });
+    expect(tocDeep).toContain('data-enabled="true"');
+    expect(tocDeep).toContain('data-max-depth="6"');
+
+    const tocRange = await renderWithProviders(DocToc, { outline: [2, 4] });
+    expect(tocRange).toContain('data-enabled="true"');
+    expect(tocRange).toContain('data-max-depth="4"');
+
+    const fabsDefault = await renderWithProviders(DocFabs, {});
+    expect(fabsDefault).toContain('data-show-toc="true"');
+    expect(fabsDefault).toContain('data-max-depth="3"');
+
+    const fabsTocFalse = await renderWithProviders(DocFabs, { toc: false });
+    expect(fabsTocFalse).toContain('data-show-toc="false"');
+
+    const fabsOutlineFalse = await renderWithProviders(DocFabs, { outline: false });
+    expect(fabsOutlineFalse).toContain('data-show-toc="false"');
+
+    const fabsDeep = await renderWithProviders(DocFabs, { outline: "deep" });
+    expect(fabsDeep).toContain('data-show-toc="true"');
+    expect(fabsDeep).toContain('data-max-depth="6"');
   });
 });
