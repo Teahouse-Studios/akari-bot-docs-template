@@ -68,10 +68,14 @@ import "./styles/index.css";
 import type { AkariStylePresetName } from "./types";
 
 const homeModules = import.meta.glob<{ default: Component }>(
-  "../home/DocsHome.vue",
+  "./components/content/DocsHome.vue",
   { eager: true },
 );
 const DocsHome = Object.values(homeModules)[0]?.default;
+
+if (import.meta.env.SSR) {
+  void preloadChatMarkdown();
+}
 
 if (!import.meta.env.SSR) {
   void import("./m3e").then(() => {
@@ -109,9 +113,6 @@ export function createAkariTheme(options: AkariThemeOptions = {}): Theme {
     Layout,
     async enhanceApp(ctx) {
       const { app, router, siteData } = ctx;
-      if (import.meta.env.SSR) {
-        await preloadChatMarkdown();
-      }
       provideAkariSiteData(app, siteData);
       if (options.style !== undefined || options.variants !== undefined) {
         provideAkariThemeDefaults(app, {
@@ -168,6 +169,9 @@ export function createAkariTheme(options: AkariThemeOptions = {}): Theme {
         void getAkariGpuTier();
         routeComponentLinks(router);
         smoothScrollAnchors(router);
+      }
+      if (import.meta.env.SSR) {
+        await preloadChatMarkdown();
       }
       await options.enhanceApp?.(ctx);
     },

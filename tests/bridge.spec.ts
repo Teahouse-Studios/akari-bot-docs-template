@@ -1,7 +1,18 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { computed, createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it, vi } from "vitest";
 import type { Router } from "vitepress";
+
+const vpBoxes = vi.hoisted(() => ({
+  theme: { value: {} as Record<string, unknown> },
+  site: { value: { title: "Docs", lang: "en-US", base: "/docs/" } },
+  lang: { value: "en-US" },
+  dir: { value: "ltr" },
+  page: { value: { relativePath: "index.md", filePath: "index.md", title: "Home" } },
+  frontmatter: { value: {} as Record<string, unknown> },
+}));
 
 vi.mock("virtual:akari-image-colors", () => ({
   default: {},
@@ -15,14 +26,39 @@ vi.mock("vitepress", () => ({
   inBrowser: false,
   withBase: (path: string) => `/docs${path}`,
   useData: () => ({
-    theme: { value: {} },
-    site: { value: { title: "Docs", lang: "en-US", base: "/docs/" } },
-    lang: { value: "en-US" },
-    page: { value: { relativePath: "index.md", filePath: "index.md", title: "Home" } },
-    frontmatter: { value: {} },
+    theme: vpBoxes.theme,
+    site: vpBoxes.site,
+    lang: vpBoxes.lang,
+    dir: vpBoxes.dir,
+    page: vpBoxes.page,
+    frontmatter: vpBoxes.frontmatter,
   }),
   useRouter: () => ({}),
+  onContentUpdated: () => {},
 }));
+
+vi.mock("akari-ui-components/fluid", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("akari-ui-components/fluid")>();
+  return {
+    ...actual,
+    FluidWall: defineComponent({
+      name: "MockFluidWall",
+      inheritAttrs: true,
+      props: {
+        height: String,
+        texture: String,
+        textureOpacity: Number,
+        grid: Number,
+      },
+      render() {
+        return h("div", {
+          class: "akari-fluid-wall",
+          "data-texture": this.texture,
+        });
+      },
+    }),
+  };
+});
 
 vi.mock("../docs/.vitepress/theme/layouts/AkariLayout.vue", () => ({
   default: defineComponent({
@@ -57,6 +93,10 @@ import {
   provideAkariUiBridge,
   resolveVitePressUrl,
 } from "../docs/.vitepress/theme/bridge/akari-ui";
+import DocHero from "../docs/.vitepress/theme/components/content/DocHero.vue";
+import { provideAkariConfig } from "../docs/.vitepress/theme/composables/useAkariConfig";
+import { provideAkariColorScheme } from "../docs/.vitepress/theme/composables/useColorScheme";
+import { provideAkariSettings } from "../docs/.vitepress/theme/composables/useSettings";
 import { resolveAkariConfig } from "../docs/.vitepress/theme/config";
 import { createAkariTheme } from "../docs/.vitepress/theme/index";
 
@@ -492,5 +532,59 @@ describe("akari-ui bridge", () => {
     expect(components.get("WavyDivider")).toBeDefined();
     expect(typeof router.onBeforeRouteChange).toBe("function");
     expect(provided.size).toBeGreaterThan(0);
+  });
+
+  it("globs DocsHome from ./components/content/DocsHome.vue and registers globals synchronously in enhanceApp", () => {
+    const indexSource = readFileSync(
+      resolve(import.meta.dirname, "../docs/.vitepress/theme/index.ts"),
+      "utf8",
+    );
+    expect(indexSource).toContain("./components/content/DocsHome.vue");
+    expect(indexSource).not.toContain("../home/DocsHome.vue");
+
+    const theme = createAkariTheme();
+    const { app, components } = makeFakeApp();
+    const router = { onBeforeRouteChange: undefined } as unknown as Router;
+
+    // Deliberately do NOT await enhanceApp: all component registrations must happen synchronously.
+    void theme.enhanceApp!({
+      app: app as never,
+      router,
+      siteData: { value: { locales: {} } } as never,
+    });
+
+    expect(components.get("DocHint")).toBeDefined();
+    expect(components.get("AkariFluidWall")).toBeDefined();
+    expect(components.get("SearchDock")).toBeDefined();
+    expect(components.get("ChatExample")).toBeDefined();
+    expect(components.get("AkariImagePreview")).toBeDefined();
+  });
+
+  it("renders FluidWall backdrop in DocHero by default and omits it when hero.backdrop is false", async () => {
+    const renderHero = async (frontmatter: Record<string, unknown>) => {
+      vpBoxes.theme.value = {};
+      vpBoxes.frontmatter.value = frontmatter;
+      vpBoxes.page.value = { relativePath: "guide.md", filePath: "guide.md", title: "Guide" };
+      const Root = defineComponent({
+        setup() {
+          const config = provideAkariConfig();
+          const settings = provideAkariSettings(config);
+          provideAkariColorScheme(settings);
+          provideAkariUiBridge(config);
+          return () => h(defineComponent({ render: () => h(DocHero) }));
+        },
+      });
+      return renderToString(createSSRApp(Root));
+    };
+
+    const withFluid = await renderHero({
+      hero: { image: "/hero/wide.svg", alt: "Hero" },
+    });
+    expect(withFluid).toContain("akari-doc-hero__fluid");
+
+    const withoutFluid = await renderHero({
+      hero: { image: "/hero/wide.svg", alt: "Hero", backdrop: false },
+    });
+    expect(withoutFluid).not.toContain("akari-doc-hero__fluid");
   });
 });

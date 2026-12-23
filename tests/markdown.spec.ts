@@ -155,4 +155,50 @@ describe("akariMarkdown", () => {
       await render(`![](${src})`, { remoteImageSize: false }),
     ).not.toContain("width=");
   });
+
+  it("wraps standalone Markdown images in AkariImagePreview without a src prop", async () => {
+    const wide = await render("![Hero](/hero/wide.svg)");
+    expect(wide).toMatch(
+      /<AkariImagePreview alt="Hero" meta-src="\/hero\/wide\.svg"><img[^>]*><\/AkariImagePreview>/,
+    );
+    expect(wide).toContain('src="/hero/wide.svg"');
+    expect(wide).toContain('width="1200" height="600"');
+    expect(wide).toContain('loading="lazy"');
+    expect(wide).toContain('decoding="async"');
+    expect(wide).not.toMatch(/<AkariImagePreview[^>]*\ssrc=/);
+    expect(wide).toContain('data-akari-image-src="/hero/wide.svg"');
+
+    const local = await render("![](./shell.svg)");
+    expect(local).toMatch(
+      /<AkariImagePreview meta-src="\.\/shell\.svg"><img[^>]*><\/AkariImagePreview>/,
+    );
+    expect(local).toContain('width="320" height="240"');
+    expect(local).toContain('loading="lazy"');
+    expect(local).toContain('decoding="async"');
+    expect(local).not.toMatch(/<AkariImagePreview[^>]*\ssrc=/);
+    expect(local).toContain('data-akari-image-src="./shell.svg"');
+  });
+
+  it("does not wrap linked Markdown images", async () => {
+    const mdLink = await render("[![Badge](/hero/wide.svg)](https://example.com)");
+    expect(mdLink).not.toContain("<AkariImagePreview");
+    expect(mdLink).toContain("<a ");
+
+    const htmlLink = await render('<a href="https://example.com">![Badge](/hero/wide.svg)</a>');
+    expect(htmlLink).not.toContain("<AkariImagePreview");
+    expect(htmlLink).toContain('<a href="https://example.com">');
+  });
+
+  it("does not double-wrap images already inside AkariImagePreview", async () => {
+    const html = await render("<AkariImagePreview>![Hero](/hero/wide.svg)</AkariImagePreview>");
+    expect(html.match(/<AkariImagePreview/g)).toHaveLength(1);
+    expect(html.match(/<\/AkariImagePreview>/g)).toHaveLength(1);
+  });
+
+  it("disables automatic image preview wrapping when imagePreview is false", async () => {
+    const html = await render("![Hero](/hero/wide.svg)", { imagePreview: false });
+    expect(html).not.toContain("<AkariImagePreview");
+    expect(html).toContain('width="1200" height="600"');
+    expect(html).toContain('loading="lazy"');
+  });
 });

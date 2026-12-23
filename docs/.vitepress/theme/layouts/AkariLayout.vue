@@ -25,7 +25,7 @@ import { provideAkariLocaleDialog } from "../composables/useLocaleDialog";
 import { useAkariLocales } from "../composables/useLocales";
 import { useHero } from "../composables/useHero";
 import { useHeroColor } from "../composables/useHeroColor";
-import { useLazyMedia } from "akari-ui-components/primitives";
+import { ImagePreview, useLazyMedia } from "akari-ui-components/primitives";
 import { useLogoColor } from "../composables/useLogoColor";
 import {
   providePagePattern,
@@ -125,9 +125,36 @@ const components = computed(() => ({
   Content: config.value.components.Content ?? "div",
 }));
 
+const PROSE_MEDIA_EXCLUDE =
+  "button, .akari-image-preview, [data-akari-media='managed'], [data-no-preview], .akari-home, .chat-transcript, .chat-example, .link-card, .akari-pixel-preview";
+const PROSE_PREVIEW_EXCLUDE =
+  "a, button, .akari-image-preview, [data-akari-media='managed'], [data-no-preview], .akari-home, .chat-transcript, .chat-example, .link-card, .akari-pixel-preview";
+
+const prosePreviewOpen = ref(false);
+const prosePreviewSrc = ref("");
+const prosePreviewAlt = ref("");
+const prosePreviewMetaSrc = ref("");
+const prosePreviewOrigin = ref<HTMLElement | null>(null);
+
+function onProseClick(event: MouseEvent): void {
+  if (!(event.target instanceof HTMLImageElement)) return;
+  const image = event.target;
+  if (image.closest(PROSE_PREVIEW_EXCLUDE)) return;
+  const src = image.currentSrc || image.getAttribute("src") || image.src;
+  if (!src) return;
+  prosePreviewSrc.value = src;
+  prosePreviewAlt.value = image.alt;
+  prosePreviewMetaSrc.value = image.getAttribute("data-akari-image-src") ?? src;
+  prosePreviewOrigin.value = image;
+  prosePreviewOpen.value = true;
+}
+
 usePageTransition(pageElement, tabs.direction);
 useContentLight(pageElement);
-useLazyMedia(pageElement, { selector: ".akari-prose img" });
+useLazyMedia(pageElement, {
+  selector: ".akari-prose img",
+  excludeSelector: PROSE_MEDIA_EXCLUDE,
+});
 useScrolledUnder(scrollSentinel);
 
 const desktopNavMedia =
@@ -338,7 +365,7 @@ onUnmounted(() => {
                       {{ config.messages.notFoundLink }}
                     </a>
                   </div>
-                  <div v-else class="akari-prose">
+                  <div v-else class="akari-prose" @click="onProseClick">
                     <Content />
                   </div>
                 </component>
@@ -366,6 +393,13 @@ onUnmounted(() => {
     <SearchDialog v-if="config.search.enabled" />
     <LocaleDialog v-if="locales.length > 1" />
     <SettingsDialog v-if="config.settings.enabled" />
+    <ImagePreview
+      v-model:open="prosePreviewOpen"
+      :src="prosePreviewSrc"
+      :alt="prosePreviewAlt"
+      :meta-src="prosePreviewMetaSrc"
+      :origin="prosePreviewOrigin"
+    />
     <component
       v-for="(Overlay, index) in hostOverlays"
       :key="index"

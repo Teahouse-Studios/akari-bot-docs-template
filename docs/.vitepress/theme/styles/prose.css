@@ -879,7 +879,7 @@ m3e-theme[scheme="dark"] .akari-prose .shiki span {
  * Media
  * ---------------------------------------------------------------------- */
 
-.akari-prose img,
+.akari-prose img:not([data-akari-media="managed"], [data-akari-media="managed"] img, .akari-lazy-media img),
 .akari-prose video {
   display: block;
   max-width: 100%;
@@ -888,11 +888,41 @@ m3e-theme[scheme="dark"] .akari-prose .shiki span {
   border-radius: 16px;
 }
 
+.akari-prose img:not(
+  a img,
+  button img,
+  [data-akari-media="managed"],
+  [data-akari-media="managed"] img,
+  [data-no-preview],
+  [data-no-preview] img,
+  .akari-home img,
+  .akari-pixel-preview img
+) {
+  cursor: zoom-in;
+}
+
+.akari-prose .akari-lazy-media > img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 0;
+  border-radius: 16px;
+}
+
+.akari-prose p > .akari-image-preview:only-child {
+  display: flex;
+  width: fit-content;
+  max-inline-size: 100%;
+  margin-block: 16px 24px;
+}
+
 .akari-prose figure {
   margin: 16px 0 24px;
 }
 
-.akari-prose figure img {
+.akari-prose figure img,
+.akari-prose figure .akari-image-preview,
+.akari-prose figure .akari-lazy-media {
   margin-block: 0;
 }
 
