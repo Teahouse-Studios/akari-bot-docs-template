@@ -18,7 +18,7 @@
     "@m3e/icons": "2.16.0",
     "@m3e/web": "2.16.0",
     "@material/material-color-utilities": "^0.4.0",
-    "akari-ui-components": "^0.3.4",
+    "akari-ui-components": "^0.3.5",
     "markdown-it": "^14.3.3",
     "sharp": "^0.35.5",
     "three": "^0.187.0"
